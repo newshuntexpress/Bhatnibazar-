@@ -19,7 +19,7 @@ import {
   Timestamp,
   type QueryConstraint,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from './firebase';
+import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import type {
   AdCategory,
   ApprovalStatus,
@@ -42,6 +42,24 @@ import {
   type SubscriptionPlan,
 } from './subscription';
 import { generateShopkeeperId, getGeohashBounds, haversineDistanceKm } from './geo';
+
+function isPermissionDeniedError(error: unknown): boolean {
+  const code = (error as { code?: string })?.code || '';
+  const msg = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+  return code === 'permission-denied' || msg.includes('permission') || msg.includes('insufficient');
+}
+
+async function runWithTokenRetry<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (error) {
+    if (auth.currentUser && isPermissionDeniedError(error)) {
+      await auth.currentUser.getIdToken(true).catch(() => {});
+      return await fn();
+    }
+    throw error;
+  }
+}
 
 // --- Categories ---
 export async function fetchActiveCategories(): Promise<Category[]> {
@@ -459,16 +477,18 @@ export async function saveShopkeeperBanner(
         updatedAt: serverTimestamp(),
       });
     } else {
-      await updateDoc(ref, {
-        title: safeTitle,
-        titleHindi: safeTitleHi,
-        subtitle: safeSub,
-        imageUrl: banner.imageUrl.trim(),
-        shopName: safeShopName,
-        isActive: banner.approvalStatus === 'approved' ? banner.isActive : false,
-        displayOrder: banner.displayOrder,
-        updatedAt: serverTimestamp(),
-      });
+      await runWithTokenRetry(() =>
+        updateDoc(ref, {
+          title: safeTitle,
+          titleHindi: safeTitleHi,
+          subtitle: safeSub,
+          imageUrl: banner.imageUrl.trim(),
+          shopName: safeShopName,
+          isActive: banner.approvalStatus === 'approved' ? banner.isActive : false,
+          displayOrder: banner.displayOrder,
+          updatedAt: serverTimestamp(),
+        })
+      );
     }
   } catch (error) {
     handleFirestoreError(error, isNew ? OperationType.CREATE : OperationType.UPDATE, `banners/${banner.bannerId}`);
@@ -688,10 +708,12 @@ export async function updateShopProfile(
     const cleanUpdates = Object.fromEntries(
       Object.entries(updates).filter(([, value]) => value !== undefined)
     );
-    await updateDoc(doc(db, 'shops', shopId), {
-      ...cleanUpdates,
-      updatedAt: serverTimestamp(),
-    });
+    await runWithTokenRetry(() =>
+      updateDoc(doc(db, 'shops', shopId), {
+        ...cleanUpdates,
+        updatedAt: serverTimestamp(),
+      })
+    );
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `shops/${shopId}`);
   }
@@ -807,10 +829,12 @@ export async function updateProductRecord(
     const cleanUpdates = Object.fromEntries(
       Object.entries(updates).filter(([, value]) => value !== undefined)
     );
-    await updateDoc(doc(db, 'products', productId), {
-      ...cleanUpdates,
-      updatedAt: serverTimestamp(),
-    });
+    await runWithTokenRetry(() =>
+      updateDoc(doc(db, 'products', productId), {
+        ...cleanUpdates,
+        updatedAt: serverTimestamp(),
+      })
+    );
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `products/${productId}`);
   }

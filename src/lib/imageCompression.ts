@@ -155,16 +155,36 @@ export async function uploadCompressedImage(
   const mediaRef = `${MEDIA_PREFIX}${mediaId}`;
 
   try {
-    await setDoc(doc(db, 'media', mediaId), {
-      mediaId,
-      ownerUid: currentUser.uid,
-      scope,
-      contentType,
-      dataUrl,
-      sizeBytes,
-      isPublic: true,
-      createdAt: serverTimestamp(),
-    });
+    try {
+      await setDoc(doc(db, 'media', mediaId), {
+        mediaId,
+        ownerUid: currentUser.uid,
+        scope,
+        contentType,
+        dataUrl,
+        sizeBytes,
+        isPublic: true,
+        createdAt: serverTimestamp(),
+      });
+    } catch (firstErr) {
+      const code = (firstErr as { code?: string })?.code || '';
+      const msg = firstErr instanceof Error ? firstErr.message.toLowerCase() : String(firstErr).toLowerCase();
+      if (code === 'permission-denied' || msg.includes('permission') || msg.includes('insufficient')) {
+        await currentUser.getIdToken(true).catch(() => {});
+        await setDoc(doc(db, 'media', mediaId), {
+          mediaId,
+          ownerUid: currentUser.uid,
+          scope,
+          contentType,
+          dataUrl,
+          sizeBytes,
+          isPublic: true,
+          createdAt: serverTimestamp(),
+        });
+      } else {
+        throw firstErr;
+      }
+    }
     mediaCache.set(mediaRef, dataUrl);
     return mediaRef;
   } catch (error) {

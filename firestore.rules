@@ -488,41 +488,9 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          (isAdmin() && isValidShop(incoming(), shopId)) ||
-          (
-            isManagerOrAdmin()
-            && incoming().diff(existing()).affectedKeys().hasOnly(['planType', 'planName', 'validUntil', 'lastPaymentId', 'updatedAt'])
-            && incoming().planType in ['free_trial', 'paid']
-            && incoming().planName is string && incoming().planName.size() >= 2 && incoming().planName.size() <= 80
-            && incoming().validUntil is timestamp
-            && (!('lastPaymentId' in incoming()) || (incoming().lastPaymentId is string && (incoming().lastPaymentId.size() == 0 || isValidId(incoming().lastPaymentId))))
-          ) ||
-          (
-            isManagerOrAdmin()
-            && incoming().approvalStatus in ['pending', 'approved', 'rejected', 'blocked']
-            && incoming().isFeatured is bool
-            && (incoming().featuredOrder is int || incoming().featuredOrder is float)
-            && incoming().featuredOrder >= 0 && incoming().featuredOrder <= 9999
-            && incoming().diff(existing()).affectedKeys().hasOnly(['approvalStatus', 'isFeatured', 'featuredOrder', 'updatedAt'])
-          ) ||
-          (
-            isStaffPanelUser()
-            && incoming().approvalStatus in ['pending', 'approved', 'rejected', 'blocked']
-            && incoming().isFeatured == existing().isFeatured
-            && incoming().featuredOrder == existing().featuredOrder
-            && incoming().diff(existing()).affectedKeys().hasOnly(['approvalStatus', 'updatedAt'])
-          ) ||
           (
             isOwner(existing().ownerUid)
             && existing().approvalStatus != 'blocked'
-            && incoming().approvalStatus == existing().approvalStatus
-            && incoming().get('isFeatured', false) == existing().get('isFeatured', false)
-            && incoming().get('featuredOrder', 0) == existing().get('featuredOrder', 0)
-            && incoming().get('planType', null) == existing().get('planType', null)
-            && incoming().get('planName', null) == existing().get('planName', null)
-            && incoming().get('validUntil', null) == existing().get('validUntil', null)
-            && incoming().get('lastPaymentId', null) == existing().get('lastPaymentId', null)
-            && incoming().get('shopkeeperId', null) == existing().get('shopkeeperId', null)
             && (
               (
                 incoming().isOpen is bool
@@ -552,6 +520,30 @@ service cloud.firestore {
                 ])
               )
             )
+          ) ||
+          (isAdmin() && isValidShop(incoming(), shopId)) ||
+          (
+            isManagerOrAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['planType', 'planName', 'validUntil', 'lastPaymentId', 'updatedAt'])
+            && incoming().planType in ['free_trial', 'paid']
+            && incoming().planName is string && incoming().planName.size() >= 2 && incoming().planName.size() <= 80
+            && incoming().validUntil is timestamp
+            && (!('lastPaymentId' in incoming()) || (incoming().lastPaymentId is string && (incoming().lastPaymentId.size() == 0 || isValidId(incoming().lastPaymentId))))
+          ) ||
+          (
+            isManagerOrAdmin()
+            && incoming().approvalStatus in ['pending', 'approved', 'rejected', 'blocked']
+            && incoming().isFeatured is bool
+            && (incoming().featuredOrder is int || incoming().featuredOrder is float)
+            && incoming().featuredOrder >= 0 && incoming().featuredOrder <= 9999
+            && incoming().diff(existing()).affectedKeys().hasOnly(['approvalStatus', 'isFeatured', 'featuredOrder', 'updatedAt'])
+          ) ||
+          (
+            isStaffPanelUser()
+            && incoming().approvalStatus in ['pending', 'approved', 'rejected', 'blocked']
+            && incoming().isFeatured == existing().isFeatured
+            && incoming().featuredOrder == existing().featuredOrder
+            && incoming().diff(existing()).affectedKeys().hasOnly(['approvalStatus', 'updatedAt'])
           )
         );
       allow delete: if isValidId(shopId) && (isAdmin() || (isVerifiedUser() && isOwner(existing().ownerUid)));
@@ -612,6 +604,18 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
+          (
+            isOwner(existing().ownerUid)
+            && isValidProductEditableFields(incoming())
+            && (incoming().imageUrl == existing().get('imageUrl', '') || isOptionalUrl(incoming().imageUrl))
+            && (incoming().get('shopSlug', '') == existing().get('shopSlug', '') || (
+              incoming().shopSlug is string && incoming().shopSlug.size() >= 2 && incoming().shopSlug.size() <= 120 && incoming().shopSlug.matches('^[a-z0-9\\-]+$')
+            ))
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'productName', 'categoryId', 'imageUrl', 'price', 'discountedPrice',
+              'description', 'availability', 'shopName', 'shopSlug', 'updatedAt'
+            ])
+          ) ||
           (isAdmin() && isValidProduct(incoming(), productId)) ||
           (
             isManagerOrAdmin()
@@ -623,19 +627,6 @@ service cloud.firestore {
             isStaffPanelUser()
             && incoming().shopApprovalStatus in ['pending', 'approved', 'rejected', 'blocked']
             && incoming().diff(existing()).affectedKeys().hasOnly(['shopApprovalStatus', 'updatedAt'])
-          ) ||
-          (
-            isOwner(existing().ownerUid)
-            && isValidProductEditableFields(incoming())
-            && (incoming().imageUrl == existing().get('imageUrl', '') || isOptionalUrl(incoming().imageUrl))
-            && (incoming().get('shopSlug', '') == existing().get('shopSlug', '') || (
-              incoming().shopSlug is string && incoming().shopSlug.size() >= 2 && incoming().shopSlug.size() <= 120 && incoming().shopSlug.matches('^[a-z0-9\\-]+$')
-            ))
-            && incoming().shopApprovalStatus == existing().shopApprovalStatus
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'productName', 'categoryId', 'imageUrl', 'price', 'discountedPrice',
-              'description', 'availability', 'shopName', 'shopSlug', 'updatedAt'
-            ])
           )
         );
       allow delete: if isValidId(productId) && (isManagerOrAdmin() || (isVerifiedUser() && isOwner(existing().ownerUid)));
