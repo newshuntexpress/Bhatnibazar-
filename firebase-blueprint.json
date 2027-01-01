@@ -1,0 +1,358 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted allowlist record granting administrator privileges to a Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile for shopkeepers and admins. Never readable by other non-admin users.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 0, "maxLength": 16, "pattern": "^[0-9+\\-\\s]*$" },
+        "role": { "type": "string", "enum": ["shopkeeper", "admin", "manager", "branch_manager", "area_manager"] },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "phone", "role", "isActive", "createdAt", "updatedAt"]
+    },
+    "StaffRole": {
+      "title": "StaffRole",
+      "description": "Role assignment created by an administrator granting Admin, Manager, Branch Manager, or Area Manager access.",
+      "type": "object",
+      "properties": {
+        "staffId": { "type": "string", "minLength": 3, "maxLength": 160, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 0, "maxLength": 16, "pattern": "^[0-9+\\-\\s]*$" },
+        "role": { "type": "string", "enum": ["admin", "manager", "branch_manager", "area_manager"] },
+        "assignedBranch": { "type": "string", "maxLength": 80 },
+        "assignedArea": { "type": "string", "maxLength": 80 },
+        "isActive": { "type": "boolean" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["staffId", "fullName", "email", "phone", "role", "assignedBranch", "assignedArea", "isActive", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "Shop": {
+      "title": "Shop",
+      "description": "Registered local business storefront. Only approved shops are readable by the public.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shopkeeperId": { "type": "string", "minLength": 7, "maxLength": 15, "pattern": "^BB-[A-Z0-9]{4,12}$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shopName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-z0-9\\-]+$" },
+        "categoryId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "phone": { "type": "string", "minLength": 10, "maxLength": 15, "pattern": "^[0-9+\\-]+$" },
+        "whatsapp": { "type": "string", "minLength": 10, "maxLength": 15, "pattern": "^[0-9+\\-]+$" },
+        "email": { "type": "string", "maxLength": 120 },
+        "address": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "village": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "district": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "pincode": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^[1-9][0-9]{5}$" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "geohash": { "type": "string", "minLength": 4, "maxLength": 12, "pattern": "^[0-9b-hjkmnp-z]+$" },
+        "bannerUrl": { "type": "string", "maxLength": 1000 },
+        "photoUrls": { "type": "array" },
+        "description": { "type": "string", "maxLength": 1000 },
+        "openingTime": { "type": "string", "minLength": 4, "maxLength": 10 },
+        "closingTime": { "type": "string", "minLength": 4, "maxLength": 10 },
+        "isOpen": { "type": "boolean" },
+        "approvalStatus": { "type": "string", "enum": ["pending", "approved", "rejected", "blocked"] },
+        "isFeatured": { "type": "boolean" },
+        "featuredOrder": { "type": "number" },
+        "planType": { "type": "string", "enum": ["free_trial", "paid"] },
+        "planName": { "type": "string", "maxLength": 80 },
+        "validUntil": { "type": "string", "format": "date-time" },
+        "lastPaymentId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "shopId",
+        "ownerUid",
+        "shopName",
+        "slug",
+        "categoryId",
+        "ownerName",
+        "phone",
+        "whatsapp",
+        "email",
+        "address",
+        "village",
+        "district",
+        "state",
+        "pincode",
+        "latitude",
+        "longitude",
+        "geohash",
+        "bannerUrl",
+        "photoUrls",
+        "description",
+        "openingTime",
+        "closingTime",
+        "isOpen",
+        "approvalStatus",
+        "isFeatured",
+        "featuredOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ShopMetrics": {
+      "title": "ShopMetrics",
+      "description": "Profile view counter document separated from the main shop profile to protect shop fields.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "views": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopId", "ownerUid", "views", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Product listed by a shopkeeper under their shop. Publicly readable only when available and shop is approved.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shopId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shopName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "shopSlug": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-z0-9\\-]+$" },
+        "shopApprovalStatus": { "type": "string", "enum": ["pending", "approved", "rejected", "blocked"] },
+        "productName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "categoryId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "price": { "type": "number" },
+        "discountedPrice": { "type": "number" },
+        "description": { "type": "string", "maxLength": 800 },
+        "availability": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "productId",
+        "shopId",
+        "ownerUid",
+        "shopName",
+        "shopSlug",
+        "shopApprovalStatus",
+        "productName",
+        "categoryId",
+        "imageUrl",
+        "price",
+        "discountedPrice",
+        "description",
+        "availability",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Shop and product category taxonomy managed by administrators.",
+      "type": "object",
+      "properties": {
+        "categoryId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nameEnglish": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "nameHindi": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "icon": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "isActive": { "type": "boolean" },
+        "displayOrder": { "type": "number" },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["categoryId", "nameEnglish", "nameHindi", "icon", "isActive", "displayOrder", "createdAt", "updatedAt"]
+    },
+    "AdCategory": {
+      "title": "AdCategory",
+      "description": "Promotional and advertisement categories managed by administrators and managers.",
+      "type": "object",
+      "properties": {
+        "adCategoryId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nameEnglish": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "nameHindi": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 240 },
+        "pricePerDay": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "displayOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adCategoryId", "nameEnglish", "nameHindi", "description", "pricePerDay", "isActive", "displayOrder", "createdAt", "updatedAt"]
+    },
+    "Banner": {
+      "title": "Banner",
+      "description": "Homepage and shop promotional banners managed by admins, managers, and shopkeepers.",
+      "type": "object",
+      "properties": {
+        "bannerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "titleHindi": { "type": "string", "maxLength": 120 },
+        "subtitle": { "type": "string", "maxLength": 200 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "targetUrl": { "type": "string", "maxLength": 300 },
+        "adCategoryId": { "type": "string", "maxLength": 64 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "shopId": { "type": "string", "maxLength": 128 },
+        "shopName": { "type": "string", "maxLength": 100 },
+        "source": { "type": "string", "enum": ["admin", "shopkeeper"] },
+        "approvalStatus": { "type": "string", "enum": ["pending", "approved", "rejected", "blocked"] },
+        "isActive": { "type": "boolean" },
+        "displayOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bannerId", "title", "titleHindi", "subtitle", "imageUrl", "targetUrl", "isActive", "displayOrder", "createdAt", "updatedAt"]
+    },
+    "Media": {
+      "title": "Media",
+      "description": "Isolated compressed image asset document referenced by shops, products, categories, and banners via media:<mediaId>.",
+      "type": "object",
+      "properties": {
+        "mediaId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scope": { "type": "string", "enum": ["shop", "product", "banner", "category"] },
+        "contentType": { "type": "string", "enum": ["image/webp", "image/jpeg", "image/png"] },
+        "dataUrl": { "type": "string", "minLength": 30, "maxLength": 450000 },
+        "sizeBytes": { "type": "number" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mediaId", "ownerUid", "scope", "contentType", "dataUrl", "sizeBytes", "isPublic", "createdAt"]
+    },
+    "SubscriptionPlan": {
+      "title": "SubscriptionPlan",
+      "description": "Shopkeeper renewal plan configured by administrators and managers.",
+      "type": "object",
+      "properties": {
+        "planId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nameEnglish": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "nameHindi": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "durationDays": { "type": "number" },
+        "priceInr": { "type": "number" },
+        "description": { "type": "string", "maxLength": 240 },
+        "isActive": { "type": "boolean" },
+        "displayOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["planId", "nameEnglish", "nameHindi", "durationDays", "priceInr", "description", "isActive", "displayOrder", "createdAt", "updatedAt"]
+    },
+    "PaymentSettings": {
+      "title": "PaymentSettings",
+      "description": "Public merchant UPI ID and WhatsApp contact settings used for renewal QR codes.",
+      "type": "object",
+      "properties": {
+        "settingId": { "type": "string", "enum": ["payment"] },
+        "upiId": { "type": "string", "maxLength": 100 },
+        "merchantName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "adminWhatsapp": { "type": "string", "maxLength": 15 },
+        "trialDays": { "type": "number" },
+        "freePlanEnabled": { "type": "boolean" },
+        "freePlanLabel": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["settingId", "upiId", "merchantName", "adminWhatsapp", "trialDays", "updatedAt"]
+    },
+    "SubscriptionPayment": {
+      "title": "SubscriptionPayment",
+      "description": "Shopkeeper UPI payment proof submitted for admin verification and pack activation.",
+      "type": "object",
+      "properties": {
+        "paymentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shopId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shopName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "ownerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "shopWhatsapp": { "type": "string", "minLength": 10, "maxLength": 15 },
+        "planId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "planName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "durationDays": { "type": "number" },
+        "amountInr": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["gpay", "phonepe", "upi_qr"] },
+        "utrNumber": { "type": "string", "minLength": 8, "maxLength": 30, "pattern": "^[a-zA-Z0-9]+$" },
+        "status": { "type": "string", "enum": ["pending", "verified", "rejected"] },
+        "adminNote": { "type": "string", "maxLength": 240 },
+        "activatedValidUntil": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["paymentId", "shopId", "ownerUid", "shopName", "ownerName", "shopWhatsapp", "planId", "planName", "durationDays", "amountInr", "paymentMethod", "utrNumber", "status", "adminNote", "activatedValidUntil", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "AdminRecord" },
+      "description": "Admin role allowlist documents. Managed solely via server-side or Firebase console."
+    },
+    "/staffRoles/{staffId}": {
+      "schema": { "$ref": "StaffRole" },
+      "description": "Admin-assigned role records for admins, managers, branch managers, and area managers."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Private user account profiles for shopkeepers and staff."
+    },
+    "/shops/{shopId}": {
+      "schema": { "$ref": "Shop" },
+      "description": "Marketplace shop directory documents with geohash and approval status."
+    },
+    "/shopMetrics/{shopId}": {
+      "schema": { "$ref": "ShopMetrics" },
+      "description": "Shop profile view counters readable only by shop owner and admin."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "Product" },
+      "description": "Shop product catalogue documents linked to parent shops via shopId."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "Category" },
+      "description": "Bilingual marketplace categories managed by admin/manager."
+    },
+    "/adCategories/{adCategoryId}": {
+      "schema": { "$ref": "AdCategory" },
+      "description": "Promotional advertisement categories managed by admin/manager."
+    },
+    "/banners/{bannerId}": {
+      "schema": { "$ref": "Banner" },
+      "description": "Homepage banners managed by admin/manager."
+    },
+    "/media/{mediaId}": {
+      "schema": { "$ref": "Media" },
+      "description": "Compressed image assets stored separately from shop and product documents."
+    },
+    "/subscriptionPlans/{planId}": {
+      "schema": { "$ref": "SubscriptionPlan" },
+      "description": "Shopkeeper renewal subscription packs managed by admin/manager."
+    },
+    "/appSettings/{settingId}": {
+      "schema": { "$ref": "PaymentSettings" },
+      "description": "Merchant UPI ID, name, and WhatsApp settings for dynamic QR generation."
+    },
+    "/subscriptionPayments/{paymentId}": {
+      "schema": { "$ref": "SubscriptionPayment" },
+      "description": "UPI payment proofs submitted by shopkeepers and verified by admin/manager."
+    }
+  }
+}

@@ -1,0 +1,39 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidImage() {
+      return request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|jpg|png|webp)');
+    }
+
+    // Shop banners and photos: publicly readable, writable only by owner UID
+    match /shops/{ownerUid}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSignedIn() && request.auth.uid == ownerUid && isValidImage();
+      allow delete: if isSignedIn() && request.auth.uid == ownerUid;
+    }
+
+    // Product photos: publicly readable, writable only by owner UID
+    match /products/{ownerUid}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSignedIn() && request.auth.uid == ownerUid && isValidImage();
+      allow delete: if isSignedIn() && request.auth.uid == ownerUid;
+    }
+
+    // Homepage banners: publicly readable, admin-managed via console/server
+    match /banners/{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Deny everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

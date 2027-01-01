@@ -1,0 +1,6 @@
+{
+  "name": "Bhatni Bazar",
+  "description": "Local shop discovery marketplace for Bhatni — find approved shops by PIN code or live location, browse products, and connect via WhatsApp, phone, or Google Maps.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
