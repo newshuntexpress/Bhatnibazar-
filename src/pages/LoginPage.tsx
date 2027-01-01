@@ -45,6 +45,12 @@ export function LoginPage() {
     if (code === 'auth/too-many-requests') {
       return lang === 'hi' ? 'बहुत अधिक प्रयास। कृपया थोड़ी देर बाद कोशिश करें।' : 'Too many attempts. Please try again later.';
     }
+    if (code === 'auth/unauthorized-domain') {
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+      return lang === 'hi'
+        ? `यह डोमेन (${host}) अभी लॉगिन के लिए अधिकृत नहीं है। कृपया एडमिन को Firebase Authentication → Settings → Authorized domains में "${host}" जोड़ने के लिए कहें।`
+        : `This domain (${host}) is not yet authorized for sign-in. Please ask the admin to add "${host}" in Firebase Authentication → Settings → Authorized domains.`;
+    }
     return err instanceof Error ? err.message : 'Login failed.';
   };
 

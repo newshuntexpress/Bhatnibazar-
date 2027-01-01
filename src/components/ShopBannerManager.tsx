@@ -18,6 +18,7 @@ import {
 } from '../lib/firestoreService';
 import { generateDocId } from '../lib/geo';
 import { uploadCompressedImage } from '../lib/imageCompression';
+import { formatFirestoreSaveError } from '../lib/validation';
 import type { Banner, Shop } from '../lib/types';
 import { SmartImage } from './SmartImage';
 
@@ -77,12 +78,12 @@ export function ShopBannerManager({
 
   const startEdit = (b: Banner) => {
     setEditingBanner(b);
-    setTitle(b.title);
+    setTitle(b.title || '');
     setTitleHindi(b.titleHindi || '');
     setSubtitle(b.subtitle || '');
     setImageUrl(b.imageUrl || '');
     setImageFile(null);
-    setIsActive(b.isActive);
+    setIsActive(Boolean(b.isActive));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -132,7 +133,7 @@ export function ShopBannerManager({
       }
 
       const approvalStatus: 'approved' | 'pending' = editingBanner
-        ? editingBanner.approvalStatus === 'approved'
+        ? !editingBanner.approvalStatus || editingBanner.approvalStatus === 'approved'
           ? 'approved'
           : 'pending'
         : isShopApproved
@@ -174,7 +175,7 @@ export function ShopBannerManager({
       resetForm();
       await onChanged();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Banner upload failed.', 'error');
+      showToast(formatFirestoreSaveError(err, lang, 'Banner upload failed.'), 'error');
     } finally {
       setSaving(false);
     }
@@ -220,7 +221,7 @@ export function ShopBannerManager({
       );
       await onChanged();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Update failed.', 'error');
+      showToast(formatFirestoreSaveError(err, lang, 'Update failed.'), 'error');
     }
   };
 
@@ -232,7 +233,7 @@ export function ShopBannerManager({
       showToast(lang === 'hi' ? 'बैनर हटाया गया।' : 'Banner deleted.', 'success');
       await onChanged();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Delete failed.', 'error');
+      showToast(formatFirestoreSaveError(err, lang, 'Delete failed.'), 'error');
     }
   };
 

@@ -89,7 +89,8 @@ export async function compressImageToDataUrl(
   maxWidth = 1024
 ): Promise<{ dataUrl: string; contentType: 'image/webp' | 'image/jpeg'; sizeBytes: number }> {
   const mime = file.type.toLowerCase();
-  if (!ALLOWED_TYPES.includes(mime)) {
+  const extMatch = file.name.toLowerCase().match(/\.(jpe?g|png|webp)$/);
+  if (!ALLOWED_TYPES.includes(mime) && !(mime === '' && extMatch)) {
     throw new Error('Only JPG, PNG, or WebP images are supported.');
   }
   if (file.size > MAX_RAW_BYTES) {

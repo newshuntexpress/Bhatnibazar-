@@ -182,6 +182,30 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidShopEditableFields(data) {
+      return data.shopName is string && data.shopName.size() >= 2 && data.shopName.size() <= 100
+        && data.categoryId is string && data.categoryId.size() >= 2 && data.categoryId.size() <= 64 && data.categoryId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerName is string && data.ownerName.size() >= 2 && data.ownerName.size() <= 80
+        && data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 15 && data.phone.matches('^[0-9+\\-]+$')
+        && data.whatsapp is string && data.whatsapp.size() >= 10 && data.whatsapp.size() <= 15 && data.whatsapp.matches('^[0-9+\\-]+$')
+        && data.email is string && data.email.size() <= 120
+        && data.address is string && data.address.size() >= 5 && data.address.size() <= 300
+        && data.village is string && data.village.size() >= 2 && data.village.size() <= 80
+        && data.district is string && data.district.size() >= 2 && data.district.size() <= 80
+        && data.state is string && data.state.size() >= 2 && data.state.size() <= 80
+        && data.pincode is string && data.pincode.size() == 6 && data.pincode.matches('^[1-9][0-9]{5}$')
+        && (data.latitude is int || data.latitude is float) && data.latitude >= -90 && data.latitude <= 90
+        && (data.longitude is int || data.longitude is float) && data.longitude >= -180 && data.longitude <= 180
+        && data.geohash is string && data.geohash.size() >= 4 && data.geohash.size() <= 12 && data.geohash.matches('^[0-9b-hjkmnp-z]+$')
+        && data.photoUrls is list && data.photoUrls.size() <= 8
+        && (data.photoUrls.size() == 0 || (data.photoUrls[0] is string && data.photoUrls[0].size() <= 1000))
+        && data.description is string && data.description.size() <= 1000
+        && data.openingTime is string && data.openingTime.size() >= 4 && data.openingTime.size() <= 10
+        && data.closingTime is string && data.closingTime.size() >= 4 && data.closingTime.size() <= 10
+        && data.isOpen is bool
+        && data.updatedAt is timestamp;
+    }
+
     function isValidShopMetrics(data, docId) {
       return data.keys().hasAll(['shopId', 'ownerUid', 'views', 'updatedAt'])
         && data.keys().hasOnly(['shopId', 'ownerUid', 'views', 'updatedAt'])
@@ -216,6 +240,17 @@ service cloud.firestore {
         && data.description is string && data.description.size() <= 800
         && data.availability is bool
         && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProductEditableFields(data) {
+      return data.shopName is string && data.shopName.size() >= 2 && data.shopName.size() <= 100
+        && data.productName is string && data.productName.size() >= 2 && data.productName.size() <= 120
+        && data.categoryId is string && data.categoryId.size() >= 2 && data.categoryId.size() <= 64 && data.categoryId.matches('^[a-zA-Z0-9_\\-]+$')
+        && (data.price is int || data.price is float) && data.price > 0 && data.price <= 10000000
+        && (data.discountedPrice is int || data.discountedPrice is float) && data.discountedPrice >= 0 && data.discountedPrice <= data.price
+        && data.description is string && data.description.size() <= 800
+        && data.availability is bool
         && data.updatedAt is timestamp;
     }
 
@@ -504,7 +539,11 @@ service cloud.firestore {
                 && incoming().diff(existing()).affectedKeys().hasOnly(['photoUrls', 'updatedAt'])
               ) ||
               (
-                isValidShop(incoming(), shopId)
+                isValidShopEditableFields(incoming())
+                && (incoming().bannerUrl == existing().get('bannerUrl', '') || isOptionalUrl(incoming().bannerUrl))
+                && (incoming().get('slug', '') == existing().get('slug', '') || (
+                  incoming().slug is string && incoming().slug.size() >= 2 && incoming().slug.size() <= 120 && incoming().slug.matches('^[a-z0-9\\-]+$')
+                ))
                 && incoming().diff(existing()).affectedKeys().hasOnly([
                   'shopName', 'slug', 'categoryId', 'ownerName', 'phone', 'whatsapp',
                   'email', 'address', 'village', 'district', 'state', 'pincode',
@@ -587,7 +626,11 @@ service cloud.firestore {
           ) ||
           (
             isOwner(existing().ownerUid)
-            && isValidProduct(incoming(), productId)
+            && isValidProductEditableFields(incoming())
+            && (incoming().imageUrl == existing().get('imageUrl', '') || isOptionalUrl(incoming().imageUrl))
+            && (incoming().get('shopSlug', '') == existing().get('shopSlug', '') || (
+              incoming().shopSlug is string && incoming().shopSlug.size() >= 2 && incoming().shopSlug.size() <= 120 && incoming().shopSlug.matches('^[a-z0-9\\-]+$')
+            ))
             && incoming().shopApprovalStatus == existing().shopApprovalStatus
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'productName', 'categoryId', 'imageUrl', 'price', 'discountedPrice',
@@ -688,7 +731,7 @@ service cloud.firestore {
             && incoming().get('source', '') == existing().get('source', '')
             && incoming().get('targetUrl', '') == existing().get('targetUrl', '')
             && incoming().get('approvalStatus', '') == existing().get('approvalStatus', '')
-            && (incoming().get('approvalStatus', '') == 'approved' || incoming().isActive == false)
+            && (incoming().get('approvalStatus', 'approved') == 'approved' || incoming().isActive == false)
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'title', 'titleHindi', 'subtitle', 'imageUrl', 'shopName',
               'isActive', 'displayOrder', 'updatedAt'

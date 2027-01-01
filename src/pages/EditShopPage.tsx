@@ -6,9 +6,9 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useToast } from '../contexts/ToastContext';
 import { DEFAULT_CATEGORIES } from '../lib/categories';
 import { fetchActiveCategories, fetchMyShops, updateShopProfile } from '../lib/firestoreService';
-import { computeGeohash } from '../lib/geo';
+import { BHATNI_DEFAULT_LAT, BHATNI_DEFAULT_LNG, computeGeohash } from '../lib/geo';
 import { deleteMediaIfOwned, uploadCompressedImage } from '../lib/imageCompression';
-import { clampStr, isValidPhone, isValidPincode, sanitizePhone } from '../lib/validation';
+import { clampStr, formatFirestoreSaveError, isValidPhone, isValidPincode, sanitizePhone } from '../lib/validation';
 import type { Category, Shop } from '../lib/types';
 import { usePageMeta } from '../lib/seo';
 import { SmartImage } from '../components/SmartImage';
@@ -61,29 +61,32 @@ export function EditShopPage() {
         const s = shops[0] || null;
         setShop(s);
         if (s) {
-          setShopName(s.shopName);
-          setOwnerName(s.ownerName);
-          setCategoryId(s.categoryId);
-          setPhone(s.phone);
-          setWhatsapp(s.whatsapp);
-          setEmail(s.email);
-          setAddress(s.address);
-          setVillage(s.village);
-          setDistrict(s.district);
-          setStateName(s.state);
-          setPincode(s.pincode);
-          setLatitude(String(s.latitude));
-          setLongitude(String(s.longitude));
-          setDescription(s.description);
-          setOpeningTime(s.openingTime);
-          setClosingTime(s.closingTime);
-          setIsOpen(s.isOpen);
-          setBannerUrl(s.bannerUrl);
-          setPhotoUrls(s.photoUrls || []);
+          setShopName(s.shopName || '');
+          setOwnerName(s.ownerName || '');
+          setCategoryId(s.categoryId || 'grocery');
+          setPhone(s.phone || '');
+          setWhatsapp(s.whatsapp || '');
+          setEmail(s.email || '');
+          setAddress(s.address || '');
+          setVillage(s.village || '');
+          setDistrict(s.district || '');
+          setStateName(s.state || '');
+          setPincode(s.pincode || '');
+          setLatitude(Number.isFinite(s.latitude) ? String(s.latitude) : String(BHATNI_DEFAULT_LAT));
+          setLongitude(Number.isFinite(s.longitude) ? String(s.longitude) : String(BHATNI_DEFAULT_LNG));
+          setDescription(s.description || '');
+          setOpeningTime(s.openingTime && s.openingTime.length >= 4 ? s.openingTime : '09:00');
+          setClosingTime(s.closingTime && s.closingTime.length >= 4 ? s.closingTime : '21:00');
+          setIsOpen(s.isOpen ?? true);
+          setBannerUrl(s.bannerUrl || '');
+          setPhotoUrls(Array.isArray(s.photoUrls) ? s.photoUrls.filter(Boolean).slice(0, 8) : []);
         }
       })
+      .catch((err) => {
+        showToast(formatFirestoreSaveError(err, lang), 'error');
+      })
       .finally(() => setLoading(false));
-  }, [authReady, user, navigate]);
+  }, [authReady, user, navigate, lang, showToast]);
 
   const handleCaptureGps = () => {
     if (!navigator.geolocation) return showToast(t('locationUnsupported'), 'error');
@@ -152,7 +155,7 @@ export function EditShopPage() {
       await updateShopProfile(shop.shopId, {
         shopName: clampStr(shopName, 100),
         ownerName: clampStr(ownerName, 80),
-        categoryId,
+        categoryId: categoryId || 'grocery',
         phone: sanitizePhone(phone),
         whatsapp: sanitizePhone(whatsapp),
         email: clampStr(email, 120),
@@ -164,18 +167,18 @@ export function EditShopPage() {
         latitude: lat,
         longitude: lng,
         geohash: computeGeohash(lat, lng),
-        bannerUrl: nextBanner,
-        photoUrls: nextPhotos,
+        bannerUrl: nextBanner || '',
+        photoUrls: nextPhotos.slice(0, 8),
         description: clampStr(description, 1000),
-        openingTime,
-        closingTime,
-        isOpen,
+        openingTime: openingTime && openingTime.length >= 4 ? openingTime : '09:00',
+        closingTime: closingTime && closingTime.length >= 4 ? closingTime : '21:00',
+        isOpen: Boolean(isOpen),
       });
 
       showToast(lang === 'hi' ? 'दुकान प्रोफ़ाइल अपडेट हो गई।' : 'Shop profile updated.', 'success');
       navigate('/dashboard');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Update failed.', 'error');
+      showToast(formatFirestoreSaveError(err, lang, 'Update failed.'), 'error');
     } finally {
       setBusy(false);
     }

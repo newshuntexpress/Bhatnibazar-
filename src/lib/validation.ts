@@ -75,3 +75,30 @@ export function calculateProfileCompletion(shop: {
   const score = checks.filter(Boolean).length;
   return Math.round((score / checks.length) * 100);
 }
+
+export function formatFirestoreSaveError(err: unknown, lang: 'hi' | 'en', fallback?: string): string {
+  const raw = err instanceof Error ? err.message : String(err || '');
+  let detail = raw;
+  try {
+    const parsed = JSON.parse(raw) as { error?: string; operationType?: string; path?: string };
+    if (parsed && typeof parsed.error === 'string') {
+      detail = parsed.error;
+    }
+  } catch {
+    // Plain error message
+  }
+
+  const lower = detail.toLowerCase();
+  if (lower.includes('permission') || lower.includes('insufficient')) {
+    return lang === 'hi'
+      ? 'बदलाव सहेजने की अनुमति नहीं मिली। कृपया अपना ईमेल सत्यापित करें, लॉग आउट करके दोबारा लॉगिन करें और सभी फ़ील्ड सही से भरें।'
+      : 'Permission denied while saving changes. Please verify your email, sign in again, and make sure all fields are valid.';
+  }
+  if (lower.includes('offline') || lower.includes('network')) {
+    return lang === 'hi'
+      ? 'इंटरनेट कनेक्शन कमजोर है। कृपया दोबारा कोशिश करें।'
+      : 'Network error while saving. Please check your connection and try again.';
+  }
+  return detail || fallback || (lang === 'hi' ? 'सहेजने में समस्या आई।' : 'Failed to save changes.');
+}
+

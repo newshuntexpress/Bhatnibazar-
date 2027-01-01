@@ -25,7 +25,7 @@ import {
 } from '../lib/subscription';
 import { CATEGORY_IMAGES, DEFAULT_CATEGORIES, getCategoryImageFallback, getCategoryLabel } from '../lib/categories';
 import { getShopkeeperUniqueId } from '../lib/geo';
-import { calculateProfileCompletion, formatINR } from '../lib/validation';
+import { calculateProfileCompletion, formatFirestoreSaveError, formatINR } from '../lib/validation';
 import type { Banner, Category, Product, Shop } from '../lib/types';
 import { usePageMeta } from '../lib/seo';
 import { SmartImage } from '../components/SmartImage';
@@ -146,7 +146,7 @@ export function DashboardPage() {
       setShop({ ...shop, isOpen: next });
       showToast(next ? (lang === 'hi' ? 'दुकान खुली सेट हो गई।' : 'Shop marked Open.') : (lang === 'hi' ? 'दुकान बंद सेट हो गई।' : 'Shop marked Closed.'), 'success');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Update failed.', 'error');
+      showToast(formatFirestoreSaveError(err, lang, 'Update failed.'), 'error');
     }
   };
 
@@ -157,7 +157,7 @@ export function DashboardPage() {
       setProducts((prev) => prev.filter((p) => p.productId !== productId));
       showToast(lang === 'hi' ? 'उत्पाद हटाया गया।' : 'Product deleted.', 'success');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Delete failed.', 'error');
+      showToast(formatFirestoreSaveError(err, lang, 'Delete failed.'), 'error');
     }
   };
 
@@ -200,7 +200,7 @@ export function DashboardPage() {
         'success'
       );
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Banner upload failed.', 'error');
+      showToast(formatFirestoreSaveError(err, lang, 'Banner upload failed.'), 'error');
     } finally {
       setBannerBusy(false);
     }
@@ -221,7 +221,7 @@ export function DashboardPage() {
         'success'
       );
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to remove banner.', 'error');
+      showToast(formatFirestoreSaveError(err, lang, 'Failed to remove banner.'), 'error');
     } finally {
       setBannerBusy(false);
     }
@@ -278,14 +278,14 @@ export function DashboardPage() {
     myBanners.find((b) => b.imageUrl) ||
     null;
   const shopPrimaryBanner = shop
-    ? shop.bannerUrl || latestShopBanner?.imageUrl || shop.photoUrls[0] || ''
+    ? shop.bannerUrl || latestShopBanner?.imageUrl || shop.photoUrls?.[0] || ''
     : '';
   const heroBannerSrc = shopPrimaryBanner || shopCatThumb;
   const bannerSourceKind: 'shop_banner' | 'promo_banner' | 'shop_photo' | 'category_default' = shop?.bannerUrl
     ? 'shop_banner'
     : latestShopBanner?.imageUrl
     ? 'promo_banner'
-    : shop?.photoUrls[0]
+    : shop?.photoUrls?.[0]
     ? 'shop_photo'
     : 'category_default';
 

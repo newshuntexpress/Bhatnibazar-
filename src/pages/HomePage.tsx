@@ -52,6 +52,14 @@ export function HomePage() {
       const code = (err as { code?: string })?.code || '';
       if (code === 'auth/popup-closed-by-user') {
         showToast(lang === 'hi' ? 'लॉगिन विंडो बंद की गई।' : 'Sign-in popup closed.', 'info');
+      } else if (code === 'auth/unauthorized-domain') {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        showToast(
+          lang === 'hi'
+            ? `डोमेन "${host}" Firebase Authorized domains में जुड़ा नहीं है।`
+            : `Domain "${host}" is not added to Firebase Authorized domains yet.`,
+          'error'
+        );
       } else {
         showToast(err instanceof Error ? err.message : 'Google login failed.', 'error');
       }

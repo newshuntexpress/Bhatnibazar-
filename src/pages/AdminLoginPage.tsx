@@ -34,7 +34,17 @@ export function AdminLoginPage() {
       }
       navigate('/admin');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Admin login failed.');
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/unauthorized-domain') {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        setError(
+          lang === 'hi'
+            ? `यह डोमेन (${host}) अभी लॉगिन के लिए अधिकृत नहीं है। Firebase Console → Authentication → Settings → Authorized domains में "${host}" जोड़ें।`
+            : `This domain (${host}) is not authorized yet. Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains.`
+        );
+      } else {
+        setError(err instanceof Error ? err.message : 'Admin login failed.');
+      }
     } finally {
       setBusy(false);
     }

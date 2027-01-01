@@ -15,7 +15,7 @@ import {
 import { generateDocId } from '../lib/geo';
 import { deleteMediaIfOwned, uploadCompressedImage } from '../lib/imageCompression';
 import { findProductImages, type AutoImageOption } from '../lib/productAutoImage';
-import { clampStr } from '../lib/validation';
+import { clampStr, formatFirestoreSaveError } from '../lib/validation';
 import type { Category, Shop } from '../lib/types';
 import { usePageMeta } from '../lib/seo';
 import { SmartImage } from '../components/SmartImage';
@@ -81,24 +81,27 @@ export function ProductFormPage() {
             navigate('/dashboard');
             return;
           }
-          setProductName(existing.productName);
-          setCategoryId(existing.categoryId);
-          setPrice(String(existing.price));
-          setDiscountedPrice(String(existing.discountedPrice));
-          setDescription(existing.description);
-          setAvailability(existing.availability);
-          setImageUrl(existing.imageUrl);
+          setProductName(existing.productName || '');
+          setCategoryId(existing.categoryId || shops[0]?.categoryId || 'grocery');
+          setPrice(existing.price != null ? String(existing.price) : '');
+          setDiscountedPrice(existing.discountedPrice != null ? String(existing.discountedPrice) : '0');
+          setDescription(existing.description || '');
+          setAvailability(existing.availability ?? true);
+          setImageUrl(existing.imageUrl || '');
           if (existing.imageUrl) {
             setAutoLocked(true);
           }
         } else if (queryCategory && cats.some((c) => c.categoryId === queryCategory)) {
           setCategoryId(queryCategory);
         } else if (shops[0]) {
-          setCategoryId(shops[0].categoryId);
+          setCategoryId(shops[0].categoryId || 'grocery');
         }
       })
+      .catch((err) => {
+        showToast(formatFirestoreSaveError(err, lang), 'error');
+      })
       .finally(() => setLoading(false));
-  }, [authReady, user, productId, queryCategory, navigate, showToast]);
+  }, [authReady, user, productId, queryCategory, navigate, showToast, lang]);
 
   // Automatically find and display a product photo as the shopkeeper types the product name
   useEffect(() => {
@@ -176,11 +179,31 @@ export function ProductFormPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !shop) return;
+    if (!user.emailVerified) {
+      showToast(
+        lang === 'hi'
+          ? 'उत्पाद सहेजने से पहले अपना ईमेल सत्यापित करें।'
+          : 'Please verify your email before saving products.',
+        'error'
+      );
+      return;
+    }
+
+    const cleanName = clampStr(productName, 120);
+    if (cleanName.length < 2) {
+      showToast(
+        lang === 'hi'
+          ? 'उत्पाद का नाम कम से कम 2 अक्षर का होना चाहिए।'
+          : 'Product name must be at least 2 characters.',
+        'error'
+      );
+      return;
+    }
 
     const pNum = parseFloat(price);
     const dNum = parseFloat(discountedPrice || '0');
-    if (!Number.isFinite(pNum) || pNum <= 0) {
-      showToast('Please enter a valid price greater than 0.', 'error');
+    if (!Number.isFinite(pNum) || pNum <= 0 || pNum > 10000000) {
+      showToast('Please enter a valid price between 1 and 1,00,00,000.', 'error');
       return;
     }
     if (!Number.isFinite(dNum) || dNum < 0 || dNum > pNum) {
@@ -191,7 +214,9 @@ export function ProductFormPage() {
     setBusy(true);
     try {
       const targetId = productId || generateDocId('prod');
-      let finalUrl = imageUrl;
+      const safeShopName = clampStr(shop.shopName || 'Shop', 100);
+      const safeShopNameFinal = safeShopName.length >= 2 ? safeShopName : 'Shop';
+      let finalUrl = (imageUrl || '').trim();
       if (imageFile) {
         const uploaded = await uploadCompressedImage(imageFile, 'product', 960);
         if (isEdit && imageUrl && imageUrl !== uploaded) {
@@ -202,14 +227,14 @@ export function ProductFormPage() {
 
       if (isEdit && productId) {
         await updateProductRecord(productId, {
-          productName: clampStr(productName, 120),
-          categoryId,
+          productName: cleanName,
+          categoryId: categoryId || 'grocery',
           imageUrl: finalUrl,
           price: pNum,
           discountedPrice: dNum,
           description: clampStr(description, 800),
-          availability,
-          shopName: shop.shopName,
+          availability: Boolean(availability),
+          shopName: safeShopNameFinal,
           shopSlug: shop.slug,
         });
         showToast(lang === 'hi' ? 'उत्पाद अपडेट हो गया।' : 'Product updated.', 'success');
@@ -218,22 +243,22 @@ export function ProductFormPage() {
           productId: targetId,
           shopId: shop.shopId,
           ownerUid: user.uid,
-          shopName: shop.shopName,
+          shopName: safeShopNameFinal,
           shopSlug: shop.slug,
           shopApprovalStatus: shop.approvalStatus,
-          productName: clampStr(productName, 120),
-          categoryId,
+          productName: cleanName,
+          categoryId: categoryId || 'grocery',
           imageUrl: finalUrl,
           price: pNum,
           discountedPrice: dNum,
           description: clampStr(description, 800),
-          availability,
+          availability: Boolean(availability),
         });
         showToast(lang === 'hi' ? 'उत्पाद जोड़ा गया।' : 'Product added.', 'success');
       }
       navigate('/dashboard');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Save failed.', 'error');
+      showToast(formatFirestoreSaveError(err, lang, 'Save failed.'), 'error');
     } finally {
       setBusy(false);
     }

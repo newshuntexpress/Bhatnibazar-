@@ -685,8 +685,11 @@ export async function updateShopProfile(
   >
 ): Promise<void> {
   try {
+    const cleanUpdates = Object.fromEntries(
+      Object.entries(updates).filter(([, value]) => value !== undefined)
+    );
     await updateDoc(doc(db, 'shops', shopId), {
-      ...updates,
+      ...cleanUpdates,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -801,8 +804,11 @@ export async function updateProductRecord(
   >
 ): Promise<void> {
   try {
+    const cleanUpdates = Object.fromEntries(
+      Object.entries(updates).filter(([, value]) => value !== undefined)
+    );
     await updateDoc(doc(db, 'products', productId), {
-      ...updates,
+      ...cleanUpdates,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {

@@ -98,6 +98,13 @@ export function RegisterShopPage() {
       const code = (err as { code?: string })?.code || '';
       if (code === 'auth/popup-closed-by-user') {
         setError(lang === 'hi' ? 'Google लॉगिन विंडो बंद कर दी गई। कृपया फिर से प्रयास करें।' : 'Google sign-in popup was closed. Please try again.');
+      } else if (code === 'auth/unauthorized-domain') {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        setError(
+          lang === 'hi'
+            ? `यह डोमेन (${host}) अभी लॉगिन के लिए अधिकृत नहीं है। कृपया एडमिन से Firebase Authentication → Settings → Authorized domains में "${host}" जोड़ने के लिए कहें।`
+            : `This domain (${host}) is not yet authorized for sign-in. Please ask the admin to add "${host}" in Firebase Authentication → Settings → Authorized domains.`
+        );
       } else {
         setError(err instanceof Error ? err.message : 'Google sign-in failed.');
       }
