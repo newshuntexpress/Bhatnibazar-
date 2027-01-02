@@ -19,8 +19,8 @@ export function Header() {
     to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
 
   return (
-    <header className="sticky top-0 z-40 h-14 md:h-16 header-3d">
-      <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-6">
+    <header className="sticky top-0 z-40 h-14 md:h-16 lg:h-[72px] xl:h-20 header-3d">
+      <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3 sm:gap-6">
         {/* Zone 1: Single-line Brand wordmark */}
         <Link
           to="/"
@@ -29,7 +29,7 @@ export function Header() {
           <span className="w-8 h-8 rounded-lg badge-3d-brand text-[#FACC15] flex items-center justify-center shrink-0">
             <Store className="w-4 h-4" />
           </span>
-          <span>{t('brand')}</span>
+          <span className="text-xl sm:text-2xl md:text-3xl lg:text-[40px] xl:text-[52px] leading-none">{t('brand')}</span>
         </Link>
 
         {/* Zone 2: 4 single-line clean navigation links */}
