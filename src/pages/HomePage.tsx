@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Search, MapPin, ArrowRight, Store, ChevronRight } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { CATEGORY_IMAGES, DEFAULT_CATEGORIES, HERO_IMAGE } from '../lib/categories';
-import { fetchActiveBanners, fetchActiveCategories, fetchApprovedShops, fetchMyShops, fetchPublicProducts } from '../lib/firestoreService';
+import { fetchActiveBanners, fetchActiveCategories, fetchApprovedShops, fetchPublicProducts } from '../lib/firestoreService';
 import type { Banner, Category, Product, Shop } from '../lib/types';
 import { isValidPincode } from '../lib/validation';
 import { usePageMeta } from '../lib/seo';
@@ -11,15 +11,12 @@ import { CategoryIcon } from '../components/CategoryIcon';
 import { ShopCard } from '../components/ShopCard';
 import { ProductCard } from '../components/ProductCard';
 import { useToast } from '../contexts/ToastContext';
-import { useAuth } from '../contexts/AuthContext';
-import { GoogleButton } from '../components/GoogleButton';
 import { SmartImage } from '../components/SmartImage';
 
 export function HomePage() {
   const { lang, t } = useLanguage();
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const { user, loginWithGoogle } = useAuth();
 
   usePageMeta(
     'Bhatni Bazar – Your Local Market, Just One Click Away',
@@ -34,39 +31,6 @@ export function HomePage() {
   const [latestProducts, setLatestProducts] = useState<Product[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
   const [loading, setLoading] = useState(true);
-  const [googleBusy, setGoogleBusy] = useState(false);
-
-  const handleShopkeeperGoogle = async () => {
-    setGoogleBusy(true);
-    try {
-      const loggedIn = await loginWithGoogle();
-      const myShops = await fetchMyShops(loggedIn.uid).catch(() => []);
-      if (myShops.length > 0) {
-        showToast(lang === 'hi' ? 'स्वागत है! डैशबोर्ड खुल रहा है।' : 'Welcome back! Opening your dashboard.', 'success');
-        navigate('/dashboard');
-      } else {
-        showToast(lang === 'hi' ? 'Google लॉगिन सफल! अब अपनी दुकान जोड़ें।' : 'Signed in with Google! Now add your shop.', 'success');
-        navigate('/register');
-      }
-    } catch (err) {
-      const code = (err as { code?: string })?.code || '';
-      if (code === 'auth/popup-closed-by-user') {
-        showToast(lang === 'hi' ? 'लॉगिन विंडो बंद की गई।' : 'Sign-in popup closed.', 'info');
-      } else if (code === 'auth/unauthorized-domain') {
-        const host = typeof window !== 'undefined' ? window.location.hostname : '';
-        showToast(
-          lang === 'hi'
-            ? `डोमेन "${host}" Firebase Authorized domains में जुड़ा नहीं है।`
-            : `Domain "${host}" is not added to Firebase Authorized domains yet.`,
-          'error'
-        );
-      } else {
-        showToast(err instanceof Error ? err.message : 'Google login failed.', 'error');
-      }
-    } finally {
-      setGoogleBusy(false);
-    }
-  };
 
   useEffect(() => {
     let active = true;
@@ -369,44 +333,6 @@ export function HomePage() {
           </div>
         </section>
       )}
-
-      {/* Shopkeeper CTA Strip with 1-click Google Login */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-12">
-        <div className="bg-gradient-to-tr from-[#082F49] via-[#0F4C5C] to-[#1E3A5F] border border-[#7DD3FC]/25 shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_14px_34px_-12px_rgba(8,47,73,0.5)] rounded-3xl text-white p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
-          <div className="max-w-xl">
-            <h2 className="font-display font-bold text-2xl sm:text-3xl text-[#FFFDF5] text-balance drop-shadow-sm">
-              {t('forShopkeepersTitle')}
-            </h2>
-            <p className="mt-2.5 text-sm sm:text-base text-[#E0F2FE] leading-relaxed">
-              {t('forShopkeepersDesc')}
-            </p>
-          </div>
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 shrink-0 lg:min-w-[380px]">
-            {!user ? (
-              <div className="sm:w-60">
-                <GoogleButton
-                  onClick={handleShopkeeperGoogle}
-                  loading={googleBusy}
-                  label={lang === 'hi' ? 'Google से दुकानदार लॉगिन' : 'Shopkeeper Google Login'}
-                />
-              </div>
-            ) : (
-              <Link
-                to="/dashboard"
-                className="btn-3d-accent px-6 py-3.5 rounded-xl font-bold text-sm text-center whitespace-nowrap"
-              >
-                {t('navDashboard')}
-              </Link>
-            )}
-            <Link
-              to="/register"
-              className="btn-3d-accent px-6 py-3.5 rounded-xl font-bold text-sm text-center whitespace-nowrap"
-            >
-              {t('forShopkeepersBtn')}
-            </Link>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   FileText,
   Info,
@@ -13,10 +14,48 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useToast } from '../contexts/ToastContext';
+import { fetchMyShops } from '../lib/firestoreService';
+import { GoogleButton } from './GoogleButton';
 
 export function Footer() {
-  const { user, isStaffPanel } = useAuth();
+  const { user, isStaffPanel, loginWithGoogle } = useAuth();
   const { lang, t } = useLanguage();
+  const { showToast } = useToast();
+  const navigate = useNavigate();
+  const [googleBusy, setGoogleBusy] = useState(false);
+
+  const handleShopkeeperGoogle = async () => {
+    setGoogleBusy(true);
+    try {
+      const loggedIn = await loginWithGoogle();
+      const myShops = await fetchMyShops(loggedIn.uid).catch(() => []);
+      if (myShops.length > 0) {
+        showToast(lang === 'hi' ? 'स्वागत है! डैशबोर्ड खुल रहा है।' : 'Welcome back! Opening your dashboard.', 'success');
+        navigate('/dashboard');
+      } else {
+        showToast(lang === 'hi' ? 'Google लॉगिन सफल! अब अपनी दुकान जोड़ें।' : 'Signed in with Google! Now add your shop.', 'success');
+        navigate('/register');
+      }
+    } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/popup-closed-by-user') {
+        showToast(lang === 'hi' ? 'लॉगिन विंडो बंद की गई।' : 'Sign-in popup closed.', 'info');
+      } else if (code === 'auth/unauthorized-domain') {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        showToast(
+          lang === 'hi'
+            ? `डोमेन "${host}" Firebase Authorized domains में जुड़ा नहीं है।`
+            : `Domain "${host}" is not added to Firebase Authorized domains yet.`,
+          'error'
+        );
+      } else {
+        showToast(err instanceof Error ? err.message : 'Google login failed.', 'error');
+      }
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
 
   return (
     <footer className="bg-gradient-to-b from-[#0F4C5C] via-[#0B3954] to-[#082F49] text-white mt-16 pb-24 md:pb-10 border-t border-[#7DD3FC]/25">
@@ -139,6 +178,42 @@ export function Footer() {
         <div className="pt-5 flex flex-col sm:flex-row items-center sm:items-center justify-between gap-2 text-xs text-white/75">
           <span>{t('footerCopy')}</span>
           <span>आपका बाजार, आपकी पहचान!</span>
+        </div>
+
+        {/* Shopkeeper CTA Strip with 1-click Google Login (shifted below copyright) */}
+        <div className="mt-6 bg-gradient-to-tr from-[#082F49] via-[#0F4C5C] to-[#1E3A5F] border border-[#7DD3FC]/25 shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_14px_34px_-12px_rgba(8,47,73,0.5)] rounded-3xl text-white p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div className="max-w-xl">
+            <h2 className="font-display font-bold text-xl sm:text-2xl text-[#FFFDF5] text-balance drop-shadow-sm">
+              {t('forShopkeepersTitle')}
+            </h2>
+            <p className="mt-2 text-xs sm:text-sm text-[#E0F2FE] leading-relaxed">
+              {t('forShopkeepersDesc')}
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0 lg:min-w-[360px]">
+            {!user ? (
+              <div className="sm:w-60">
+                <GoogleButton
+                  onClick={handleShopkeeperGoogle}
+                  loading={googleBusy}
+                  label={lang === 'hi' ? 'Google से दुकानदार लॉगिन' : 'Shopkeeper Google Login'}
+                />
+              </div>
+            ) : (
+              <Link
+                to="/dashboard"
+                className="btn-3d-accent px-5 py-3 rounded-xl font-bold text-sm text-center whitespace-nowrap"
+              >
+                {t('navDashboard')}
+              </Link>
+            )}
+            <Link
+              to="/register"
+              className="btn-3d-accent px-5 py-3 rounded-xl font-bold text-sm text-center whitespace-nowrap"
+            >
+              {t('forShopkeepersBtn')}
+            </Link>
+          </div>
         </div>
       </div>
     </footer>
