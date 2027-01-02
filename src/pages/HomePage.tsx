@@ -84,25 +84,25 @@ export function HomePage() {
         />
         <div className="absolute inset-0 bg-gradient-to-tr from-[#082F49] via-[#0F4C5C]/85 to-[#1E3A5F]/65" />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 lg:py-12">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-6 lg:py-7">
           <div className="w-full">
-            <p className="text-sm font-semibold text-[#FCD34D] tracking-wide mb-1.5 drop-shadow-sm">
+            <p className="text-xs sm:text-sm font-semibold text-[#FCD34D] tracking-wide mb-1 drop-shadow-sm">
               {t('tagline')}
             </p>
-            <h1 className="font-display font-bold text-[clamp(0.9rem,3.65vw,3.25rem)] sm:text-[clamp(1.4rem,3.5vw,3.25rem)] xl:text-[3.25rem] whitespace-nowrap text-[#FFFDF5] leading-[1.18] tracking-tight drop-shadow-sm">
+            <h1 className="font-display font-bold text-[clamp(0.9rem,3.65vw,3.25rem)] sm:text-[clamp(1.4rem,3.5vw,3.25rem)] xl:text-[3.25rem] whitespace-nowrap text-[#FFFDF5] leading-[1.15] tracking-tight drop-shadow-sm">
               {t('heroHeading')}
             </h1>
-            <p className="mt-2.5 text-sm sm:text-base text-[#E0F2FE] leading-relaxed max-w-xl">
+            <p className="mt-1.5 text-xs sm:text-sm text-[#E0F2FE] leading-snug max-w-xl">
               {t('heroSubtitle')}
             </p>
           </div>
 
           <form
             onSubmit={handleSearch}
-            className="mt-5 max-w-3xl bg-gradient-to-b from-white to-[#F0F9FF] border border-[#BAE6FD] shadow-[0_1px_0_rgba(255,255,255,0.95)_inset,0_4px_0_#7DD3FC,0_14px_28px_-10px_rgba(8,47,73,0.48)] p-2 rounded-2xl grid grid-cols-1 sm:grid-cols-12 gap-2"
+            className="mt-3.5 max-w-3xl bg-gradient-to-b from-white to-[#F0F9FF] border border-[#BAE6FD] shadow-[0_1px_0_rgba(255,255,255,0.95)_inset,0_4px_0_#7DD3FC,0_14px_28px_-10px_rgba(8,47,73,0.48)] p-1.5 rounded-2xl grid grid-cols-1 sm:grid-cols-12 gap-2"
           >
             <div className="sm:col-span-4 relative">
-              <MapPin className="w-4 h-4 text-[#0284C7] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <MapPin className="w-4 h-4 text-[#0284C7] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 inputMode="numeric"
@@ -111,44 +111,44 @@ export function HomePage() {
                 onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 placeholder={t('pinPlaceholder')}
                 aria-label={t('pinPlaceholder')}
-                className="w-full h-11 pl-10 pr-3 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] text-sm text-[#0C4A6E] placeholder:text-[#0369A1]/70 focus:outline-none focus:ring-2 focus:ring-[#0284C7] tabular-nums shadow-inner"
+                className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] text-sm text-[#0C4A6E] placeholder:text-[#0369A1]/70 focus:outline-none focus:ring-2 focus:ring-[#0284C7] tabular-nums shadow-inner"
               />
             </div>
 
             <div className="sm:col-span-5 relative">
-              <Search className="w-4 h-4 text-[#0369A1] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#0369A1] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder={t('productSearchPlaceholder')}
                 aria-label={t('productSearchPlaceholder')}
-                className="w-full h-11 pl-10 pr-3 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] text-sm text-[#0C4A6E] placeholder:text-[#0369A1]/70 focus:outline-none focus:ring-2 focus:ring-[#0284C7] shadow-inner"
+                className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] text-sm text-[#0C4A6E] placeholder:text-[#0369A1]/70 focus:outline-none focus:ring-2 focus:ring-[#0284C7] shadow-inner"
               />
             </div>
 
             <button
               type="submit"
-              className="sm:col-span-3 h-11 rounded-xl font-bold text-sm whitespace-nowrap px-4 cursor-pointer bg-gradient-to-b from-[#FB923C] to-[#EA580C] text-white border border-[#C2410C] shadow-[0_1px_0_rgba(255,255,255,0.35)_inset,0_4px_0_#9A3412,0_10px_20px_-6px_rgba(154,52,18,0.45)] transition-all hover:brightness-105 hover:-translate-y-[1.5px] active:translate-y-[2.5px] active:shadow-[0_1.5px_0_#9A3412]"
+              className="sm:col-span-3 h-10 rounded-xl font-bold text-sm whitespace-nowrap px-4 cursor-pointer bg-gradient-to-b from-[#FB923C] to-[#EA580C] text-white border border-[#C2410C] shadow-[0_1px_0_rgba(255,255,255,0.35)_inset,0_4px_0_#9A3412,0_10px_20px_-6px_rgba(154,52,18,0.45)] transition-all hover:brightness-105 hover:-translate-y-[1.5px] active:translate-y-[2.5px] active:shadow-[0_1.5px_0_#9A3412]"
             >
               {t('searchBtn')}
             </button>
           </form>
 
-          <div className="mt-4 flex flex-wrap items-center gap-3">
+          <div className="mt-3 flex flex-wrap items-center gap-2.5">
             <Link
               to="/nearby?auto=1"
-              className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap text-white bg-gradient-to-b from-[#0EA5E9]/35 to-[#0369A1]/30 border border-[#7DD3FC]/60 shadow-[0_1px_0_rgba(255,255,255,0.28)_inset,0_3px_0_rgba(8,47,73,0.68),0_10px_18px_-6px_rgba(8,47,73,0.42)] backdrop-blur-sm transition-all hover:-translate-y-[1.5px] hover:from-[#0EA5E9]/45 hover:to-[#0369A1]/38 active:translate-y-[2px]"
+              className="inline-flex items-center gap-2 min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap text-white bg-gradient-to-b from-[#0EA5E9]/35 to-[#0369A1]/30 border border-[#7DD3FC]/60 shadow-[0_1px_0_rgba(255,255,255,0.28)_inset,0_3px_0_rgba(8,47,73,0.68),0_10px_18px_-6px_rgba(8,47,73,0.42)] backdrop-blur-sm transition-all hover:-translate-y-[1.5px] hover:from-[#0EA5E9]/45 hover:to-[#0369A1]/38 active:translate-y-[2px]"
             >
-              <MapPin className="w-4 h-4 text-[#FCD34D]" />
+              <MapPin className="w-3.5 h-3.5 text-[#FCD34D]" />
               <span>{t('useLocationBtn')}</span>
             </Link>
             <Link
               to="/shops"
-              className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap text-[#FFFDF5] bg-gradient-to-b from-white/24 to-white/12 border border-[#FDE68A]/55 shadow-[0_1px_0_rgba(255,255,255,0.26)_inset,0_3px_0_rgba(8,47,73,0.68),0_10px_18px_-6px_rgba(8,47,73,0.42)] backdrop-blur-sm transition-all hover:-translate-y-[1.5px] hover:from-white/32 hover:to-white/18 active:translate-y-[2px]"
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap text-[#FFFDF5] bg-gradient-to-b from-white/24 to-white/12 border border-[#FDE68A]/55 shadow-[0_1px_0_rgba(255,255,255,0.26)_inset,0_3px_0_rgba(8,47,73,0.68),0_10px_18px_-6px_rgba(8,47,73,0.42)] backdrop-blur-sm transition-all hover:-translate-y-[1.5px] hover:from-white/32 hover:to-white/18 active:translate-y-[2px]"
             >
               <span>{t('navShops')}</span>
-              <ArrowRight className="w-4 h-4 text-[#FDE68A]" />
+              <ArrowRight className="w-3.5 h-3.5 text-[#FDE68A]" />
             </Link>
           </div>
         </div>
