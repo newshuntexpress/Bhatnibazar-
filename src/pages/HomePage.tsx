@@ -121,11 +121,11 @@ export function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-tr from-[#082F49] via-[#0F4C5C]/85 to-[#1E3A5F]/65" />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-14 sm:py-20 lg:py-24">
-          <div className="max-w-2xl">
+          <div className="w-full">
             <p className="text-sm font-semibold text-[#FCD34D] tracking-wide mb-3 drop-shadow-sm">
               {t('tagline')}
             </p>
-            <h1 className="font-display font-bold text-3xl sm:text-5xl text-[#FFFDF5] leading-[1.12] tracking-tight text-balance drop-shadow-sm">
+            <h1 className="font-display font-bold text-[clamp(0.9rem,3.65vw,3.25rem)] sm:text-[clamp(1.4rem,3.5vw,3.25rem)] xl:text-[3.25rem] whitespace-nowrap text-[#FFFDF5] leading-[1.18] tracking-tight drop-shadow-sm">
               {t('heroHeading')}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-[#E0F2FE] leading-relaxed max-w-xl">
