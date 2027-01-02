@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Edit3, Eye, EyeOff, Megaphone, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useToast } from '../../contexts/ToastContext';
@@ -7,7 +7,7 @@ import {
   saveAdCategoryAdmin,
   seedDefaultAdCategoriesAdmin,
 } from '../../lib/firestoreService';
-import { formatINR } from '../../lib/validation';
+import { formatFirestoreSaveError, formatINR } from '../../lib/validation';
 import type { AdCategory } from '../../lib/types';
 
 export function AdCategoriesTab({
@@ -22,6 +22,8 @@ export function AdCategoriesTab({
   const { lang } = useLanguage();
   const { showToast } = useToast();
 
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const nameEnRef = useRef<HTMLInputElement | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [acId, setAcId] = useState('');
   const [nameEn, setNameEn] = useState('');
@@ -54,6 +56,10 @@ export function AdCategoriesTab({
     setPricePerDay(String(ac.pricePerDay));
     setDisplayOrder(String(ac.displayOrder));
     setIsActive(ac.isActive);
+    window.setTimeout(() => {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      nameEnRef.current?.focus({ preventScroll: true });
+    }, 40);
   };
 
   const handleSeed = async () => {
@@ -76,14 +82,43 @@ export function AdCategoriesTab({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanId = (editingId || acId).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+    const cleanId = editingId
+      ? editingId
+      : acId.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-|-$/g, '').slice(0, 64);
     if (cleanId.length < 2) {
-      showToast(lang === 'hi' ? 'सही ID दर्ज करें।' : 'Enter a valid Ad Category ID.', 'error');
+      showToast(lang === 'hi' ? 'सही ID दर्ज करें (कम से कम 2 अक्षर)।' : 'Enter a valid Ad Category ID.', 'error');
+      return;
+    }
+    const cleanEn = nameEn.trim();
+    const cleanHi = nameHi.trim();
+    if (cleanEn.length < 2 || cleanEn.length > 60) {
+      showToast(
+        lang === 'hi' ? 'अंग्रेज़ी नाम 2 से 60 अक्षरों का होना चाहिए।' : 'English name must be 2–60 characters.',
+        'error'
+      );
+      return;
+    }
+    if (cleanHi.length < 1 || cleanHi.length > 60) {
+      showToast(
+        lang === 'hi' ? 'हिंदी नाम 1 से 60 अक्षरों का होना चाहिए।' : 'Hindi name must be 1–60 characters.',
+        'error'
+      );
       return;
     }
     const price = Number(pricePerDay);
-    if (!Number.isFinite(price) || price < 0) {
-      showToast('Enter a valid daily price.', 'error');
+    if (!Number.isFinite(price) || price < 0 || price > 1000000) {
+      showToast(
+        lang === 'hi' ? 'कीमत ₹0 से ₹10,00,000 के बीच रखें।' : 'Daily price must be between ₹0 and ₹10,00,000.',
+        'error'
+      );
+      return;
+    }
+    const parsedOrder = displayOrder.trim() === '' ? 1 : Number(displayOrder);
+    if (!Number.isFinite(parsedOrder) || parsedOrder < 0 || parsedOrder > 999) {
+      showToast(
+        lang === 'hi' ? 'Order नंबर 0 से 999 के बीच रखें।' : 'Display order must be between 0 and 999.',
+        'error'
+      );
       return;
     }
     setBusy(true);
@@ -91,12 +126,12 @@ export function AdCategoriesTab({
       await saveAdCategoryAdmin(
         {
           adCategoryId: cleanId,
-          nameEnglish: nameEn.trim(),
-          nameHindi: nameHi.trim(),
-          description: desc.trim(),
+          nameEnglish: cleanEn,
+          nameHindi: cleanHi,
+          description: desc.trim().slice(0, 240),
           pricePerDay: price,
           isActive,
-          displayOrder: Number(displayOrder) || 1,
+          displayOrder: Math.round(parsedOrder),
         },
         !editingId
       );
@@ -113,7 +148,7 @@ export function AdCategoriesTab({
       resetForm();
       await onReload();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Save failed.', 'error');
+      showToast(formatFirestoreSaveError(err, lang, 'Save failed.'), 'error');
     } finally {
       setBusy(false);
     }
@@ -145,7 +180,7 @@ export function AdCategoriesTab({
       );
       await onReload();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Update failed.', 'error');
+      showToast(formatFirestoreSaveError(err, lang, 'Update failed.'), 'error');
     }
   };
 
@@ -157,7 +192,7 @@ export function AdCategoriesTab({
       if (editingId === ac.adCategoryId) resetForm();
       await onReload();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Delete failed.', 'error');
+      showToast(formatFirestoreSaveError(err, lang, 'Delete failed.'), 'error');
     }
   };
 
@@ -196,7 +231,13 @@ export function AdCategoriesTab({
       </div>
 
       {canEdit && (
-        <form onSubmit={handleSubmit} className="surface-3d rounded-3xl p-5 sm:p-6 space-y-4">
+        <form
+          ref={formRef}
+          onSubmit={handleSubmit}
+          className={`surface-3d rounded-3xl p-5 sm:p-6 space-y-4 transition-shadow ${
+            editingId ? 'ring-2 ring-[#FACC15] shadow-lg' : ''
+          }`}
+        >
           <div className="flex items-center justify-between">
             <h3 className="font-display font-bold text-base text-[#142019]">
               {editingId
@@ -222,6 +263,7 @@ export function AdCategoriesTab({
             <input
               required
               readOnly={Boolean(editingId)}
+              maxLength={64}
               value={acId}
               onChange={(e) => setAcId(e.target.value)}
               placeholder="ID (e.g. hero-banner)"
@@ -230,12 +272,13 @@ export function AdCategoriesTab({
               }`}
             />
             <input
+              ref={nameEnRef}
               required
               maxLength={60}
               value={nameEn}
               onChange={(e) => setNameEn(e.target.value)}
               placeholder="English Name (e.g. Hero Banner Ad)"
-              className="h-11 px-3 rounded-xl bg-white border border-[#DCE5DE] text-sm"
+              className="h-11 px-3 rounded-xl bg-white border border-[#DCE5DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#16A34A]"
             />
             <input
               required

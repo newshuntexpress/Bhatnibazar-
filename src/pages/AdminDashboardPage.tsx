@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Check,
@@ -37,6 +37,7 @@ import {
   fetchAllStaffRolesAdmin,
   fetchAllSubscriptionPaymentsAdmin,
   fetchAllSubscriptionPlansAdmin,
+  fetchContactSettings,
   fetchPaymentSettings,
   moderateBannerAdmin,
   saveBannerAdmin,
@@ -46,6 +47,10 @@ import {
   updateShopFeaturedAdmin,
 } from '../lib/firestoreService';
 import {
+  DEFAULT_CONTACT_SETTINGS,
+  type ContactSettings,
+} from '../lib/contactSettings';
+import {
   DEFAULT_PAYMENT_SETTINGS,
   type PaymentSettings,
   type SubscriptionPayment,
@@ -53,7 +58,7 @@ import {
 } from '../lib/subscription';
 import { generateDocId, getShopkeeperUniqueId } from '../lib/geo';
 import { ROLE_META, getRoleLabel } from '../lib/roles';
-import { formatINR } from '../lib/validation';
+import { formatFirestoreSaveError, formatINR } from '../lib/validation';
 import type {
   AdCategory,
   ApprovalStatus,
@@ -68,12 +73,13 @@ import { TeamRolesTab } from './admin/TeamRolesTab';
 import { AdCategoriesTab } from './admin/AdCategoriesTab';
 import { SubscriptionsTab } from './admin/SubscriptionsTab';
 import { SubscriptionPlansTab } from './admin/SubscriptionPlansTab';
+import { ContactSettingsTab } from './admin/ContactSettingsTab';
 import { SmartImage } from '../components/SmartImage';
-import { CategoryIcon } from '../components/CategoryIcon';
+import { CategoryIcon, CATEGORY_ICON_OPTIONS } from '../components/CategoryIcon';
 import { CATEGORY_IMAGES } from '../lib/categories';
 import { uploadCompressedImage } from '../lib/imageCompression';
 
-type Tab = 'shops' | 'products' | 'categories' | 'adCategories' | 'banners' | 'subscriptions' | 'plans' | 'team';
+type Tab = 'shops' | 'products' | 'categories' | 'adCategories' | 'banners' | 'subscriptions' | 'plans' | 'contact' | 'team';
 
 export function AdminDashboardPage() {
   const { lang, t } = useLanguage();
@@ -116,12 +122,15 @@ export function AdminDashboardPage() {
   const [subPlans, setSubPlans] = useState<SubscriptionPlan[]>([]);
   const [subPayments, setSubPayments] = useState<SubscriptionPayment[]>([]);
   const [paySettings, setPaySettings] = useState<PaymentSettings>(DEFAULT_PAYMENT_SETTINGS);
+  const [contactSettings, setContactSettings] = useState<ContactSettings>(DEFAULT_CONTACT_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
   const [confirmDeleteShopId, setConfirmDeleteShopId] = useState<string | null>(null);
   const [shopSearch, setShopSearch] = useState('');
 
   // Shop Category creation / edit state
+  const catFormRef = useRef<HTMLFormElement | null>(null);
+  const catEnInputRef = useRef<HTMLInputElement | null>(null);
   const [editingCatId, setEditingCatId] = useState<string | null>(null);
   const [catId, setCatId] = useState('');
   const [catEn, setCatEn] = useState('');
@@ -146,7 +155,7 @@ export function AdminDashboardPage() {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [st, sList, pList, cList, acList, bList, stList, plList, spList, pCfg] = await Promise.all([
+      const [st, sList, pList, cList, acList, bList, stList, plList, spList, pCfg, cCfg] = await Promise.all([
         fetchAdminStats(isAdmin),
         fetchAllShopsAdmin(),
         fetchAllProductsAdmin(),
@@ -157,6 +166,7 @@ export function AdminDashboardPage() {
         fetchAllSubscriptionPlansAdmin().catch(() => [] as SubscriptionPlan[]),
         fetchAllSubscriptionPaymentsAdmin().catch(() => [] as SubscriptionPayment[]),
         fetchPaymentSettings().catch(() => DEFAULT_PAYMENT_SETTINGS),
+        fetchContactSettings().catch(() => DEFAULT_CONTACT_SETTINGS),
       ]);
       setStats(st);
       setShops(sList);
@@ -168,6 +178,7 @@ export function AdminDashboardPage() {
       setSubPlans(plList);
       setSubPayments(spList);
       setPaySettings(pCfg);
+      setContactSettings(cCfg);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to load admin data.', 'error');
     } finally {
@@ -290,42 +301,124 @@ export function AdminDashboardPage() {
     setCatImgFile(null);
   };
 
+  const startEditCategory = (c: Category) => {
+    setEditingCatId(c.categoryId);
+    setCatId(c.categoryId);
+    setCatEn(c.nameEnglish);
+    setCatHi(c.nameHindi);
+    setCatIcon(c.icon || 'Store');
+    setCatOrder(String(c.displayOrder));
+    setCatActive(Boolean(c.isActive));
+    setCatImg(c.imageUrl || '');
+    setCatImgFile(null);
+    window.setTimeout(() => {
+      catFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      catEnInputRef.current?.focus({ preventScroll: true });
+    }, 40);
+  };
+
   const handleSaveCategory = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanId = (editingCatId || catId).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
-    if (cleanId.length < 2) return showToast('Enter a valid category ID.', 'error');
+    const cleanId = editingCatId
+      ? editingCatId
+      : catId.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-|-$/g, '').slice(0, 64);
+    if (cleanId.length < 2) {
+      showToast(
+        lang === 'hi'
+          ? 'कृपया सही श्रेणी ID दर्ज करें (कम से कम 2 अक्षर, केवल a-z, 0-9, - या _)।'
+          : 'Enter a valid category ID (at least 2 chars: a-z, 0-9, - or _).',
+        'error'
+      );
+      return;
+    }
+    const cleanEn = catEn.trim();
+    const cleanHi = catHi.trim();
+    if (cleanEn.length < 2 || cleanEn.length > 60) {
+      showToast(
+        lang === 'hi'
+          ? 'अंग्रेज़ी नाम 2 से 60 अक्षरों के बीच होना चाहिए।'
+          : 'English name must be between 2 and 60 characters.',
+        'error'
+      );
+      return;
+    }
+    if (cleanHi.length < 1 || cleanHi.length > 60) {
+      showToast(
+        lang === 'hi'
+          ? 'हिंदी नाम 1 से 60 अक्षरों के बीच होना चाहिए।'
+          : 'Hindi name must be between 1 and 60 characters.',
+        'error'
+      );
+      return;
+    }
+    const parsedOrder = catOrder.trim() === '' ? 16 : Number(catOrder);
+    if (!Number.isFinite(parsedOrder) || parsedOrder < 0 || parsedOrder > 999) {
+      showToast(
+        lang === 'hi'
+          ? 'Order नंबर 0 से 999 के बीच रखें।'
+          : 'Display order must be between 0 and 999.',
+        'error'
+      );
+      return;
+    }
+    const rawImg = catImg.trim();
+    if (
+      !catImgFile &&
+      rawImg &&
+      !(
+        rawImg.startsWith('https://') ||
+        rawImg.startsWith('/src/assets/') ||
+        /^media:[a-zA-Z0-9_-]+$/.test(rawImg)
+      )
+    ) {
+      showToast(
+        lang === 'hi'
+          ? 'इमेज URL https:// से शुरू होना चाहिए या सीधे फोटो अपलोड करें।'
+          : 'Image URL must start with https:// (or upload a photo directly).',
+        'error'
+      );
+      return;
+    }
+
     setSavingCat(true);
     try {
-      let finalImg = catImg.trim();
+      let finalImg = rawImg;
       if (catImgFile) {
         finalImg = await uploadCompressedImage(catImgFile, 'category', 720);
       }
       await saveCategoryAdmin(
         {
           categoryId: cleanId,
-          nameEnglish: catEn.trim(),
-          nameHindi: catHi.trim(),
+          nameEnglish: cleanEn,
+          nameHindi: cleanHi,
           icon: catIcon || 'Store',
           imageUrl: finalImg,
           isActive: catActive,
-          displayOrder: Number(catOrder) || 16,
+          displayOrder: Math.round(parsedOrder),
         },
         !editingCatId
       );
       showToast(
         editingCatId
           ? lang === 'hi'
-            ? 'श्रेणी अपडेट हो गई।'
-            : 'Category updated.'
+            ? 'श्रेणी सफलतापूर्वक अपडेट हो गई!'
+            : 'Category updated successfully!'
           : lang === 'hi'
-          ? 'श्रेणी सेव हो गई।'
-          : 'Category saved.',
+          ? 'नई श्रेणी सेव हो गई!'
+          : 'Category saved!',
         'success'
       );
       resetCategoryForm();
       await loadAll();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Save failed.', 'error');
+      showToast(
+        formatFirestoreSaveError(
+          err,
+          lang,
+          lang === 'hi' ? 'श्रेणी सेव नहीं हो पाई।' : 'Could not save category.'
+        ),
+        'error'
+      );
     } finally {
       setSavingCat(false);
     }
@@ -345,9 +438,26 @@ export function AdminDashboardPage() {
         },
         false
       );
+      showToast(
+        !c.isActive
+          ? lang === 'hi'
+            ? 'श्रेणी सक्रिय कर दी गई।'
+            : 'Category activated.'
+          : lang === 'hi'
+          ? 'श्रेणी छुपा दी गई।'
+          : 'Category hidden.',
+        'success'
+      );
       await loadAll();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Update failed.', 'error');
+      showToast(
+        formatFirestoreSaveError(
+          err,
+          lang,
+          lang === 'hi' ? 'श्रेणी अपडेट नहीं हो पाई।' : 'Update failed.'
+        ),
+        'error'
+      );
     }
   };
 
@@ -410,6 +520,10 @@ export function AdminDashboardPage() {
         lang === 'hi'
           ? `रिन्यूअल प्लान (${subPlans.length || 3})`
           : `Renewal Plans (${subPlans.length || 3})`,
+    },
+    {
+      key: 'contact',
+      label: lang === 'hi' ? 'संपर्क विवरण' : 'Contact Details',
     },
     ...(isAdmin
       ? [{ key: 'team' as Tab, label: lang === 'hi' ? `टीम व रोल (${staff.length + 1})` : `Team & Roles (${staff.length + 1})` }]
@@ -539,6 +653,12 @@ export function AdminDashboardPage() {
         />
       ) : tab === 'adCategories' ? (
         <AdCategoriesTab adCategories={adCategories} canEdit={isManagerOrAdmin} onReload={loadAll} />
+      ) : tab === 'contact' ? (
+        <ContactSettingsTab
+          settings={contactSettings}
+          canEdit={isManagerOrAdmin}
+          onReload={loadAll}
+        />
       ) : tab === 'shops' ? (() => {
         const q = shopSearch.trim().toLowerCase();
         const filteredShops = q
@@ -819,19 +939,29 @@ export function AdminDashboardPage() {
         <div className="space-y-6">
           {isManagerOrAdmin && (
             <form
+              ref={catFormRef}
               onSubmit={handleSaveCategory}
-              className="surface-3d p-4 sm:p-5 rounded-3xl space-y-3"
+              className={`surface-3d p-4 sm:p-5 rounded-3xl space-y-3.5 transition-shadow ${
+                editingCatId ? 'ring-2 ring-[#FACC15] shadow-lg' : ''
+              }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="font-display font-bold text-base text-[#142019]">
-                  {editingCatId
-                    ? lang === 'hi'
-                      ? 'दुकान श्रेणी संपादित करें'
-                      : 'Edit Shop Category'
-                    : lang === 'hi'
-                    ? 'नई दुकान श्रेणी जोड़ें'
-                    : 'Add Shop Category'}
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-display font-bold text-base text-[#142019]">
+                    {editingCatId
+                      ? lang === 'hi'
+                        ? 'दुकान श्रेणी संपादित करें'
+                        : 'Edit Shop Category'
+                      : lang === 'hi'
+                      ? 'नई दुकान श्रेणी जोड़ें'
+                      : 'Add Shop Category'}
+                  </span>
+                  {editingCatId && (
+                    <span className="px-2 py-0.5 rounded-md bg-[#FEF9C3] border border-[#FDE047] text-[11px] font-mono font-bold text-[#14532D]">
+                      {editingCatId}
+                    </span>
+                  )}
+                </div>
                 {editingCatId && (
                   <button
                     type="button"
@@ -842,34 +972,52 @@ export function AdminDashboardPage() {
                   </button>
                 )}
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
                 <input
                   required
                   readOnly={Boolean(editingCatId)}
+                  maxLength={64}
                   value={catId}
                   onChange={(e) => setCatId(e.target.value)}
                   placeholder="ID (e.g. bakery)"
                   className={`h-11 px-3 rounded-xl border border-[#DCE5DE] text-sm ${
-                    editingCatId ? 'bg-[#EEF3EF]' : 'bg-white'
+                    editingCatId ? 'bg-[#EEF3EF] text-[#4B5B51]' : 'bg-white'
                   }`}
                 />
                 <input
+                  ref={catEnInputRef}
                   required
+                  maxLength={60}
                   value={catEn}
                   onChange={(e) => setCatEn(e.target.value)}
                   placeholder="English Name"
-                  className="h-11 px-3 rounded-xl bg-white border border-[#DCE5DE] text-sm"
+                  className="h-11 px-3 rounded-xl bg-white border border-[#DCE5DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#16A34A]"
                 />
                 <input
                   required
+                  maxLength={60}
                   value={catHi}
                   onChange={(e) => setCatHi(e.target.value)}
                   placeholder="Hindi Name"
-                  className="h-11 px-3 rounded-xl bg-white border border-[#DCE5DE] text-sm"
+                  className="h-11 px-3 rounded-xl bg-white border border-[#DCE5DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#16A34A]"
                 />
+                <select
+                  value={catIcon}
+                  onChange={(e) => setCatIcon(e.target.value)}
+                  aria-label="Category icon"
+                  className="h-11 px-3 rounded-xl bg-white border border-[#DCE5DE] text-sm"
+                >
+                  {CATEGORY_ICON_OPTIONS.map((iconName) => (
+                    <option key={iconName} value={iconName}>
+                      {iconName}
+                    </option>
+                  ))}
+                </select>
                 <input
                   required
                   type="number"
+                  min={0}
+                  max={999}
                   value={catOrder}
                   onChange={(e) => setCatOrder(e.target.value)}
                   placeholder="Order"
@@ -916,43 +1064,55 @@ export function AdminDashboardPage() {
                 </label>
 
                 <input
+                  maxLength={1000}
                   value={catImg}
                   onChange={(e) => setCatImg(e.target.value)}
                   placeholder={
                     lang === 'hi'
-                      ? 'या इमेज URL डालें (वैकल्पिक)'
-                      : 'Or paste Image URL (optional)'
+                      ? 'या https:// इमेज URL डालें (वैकल्पिक)'
+                      : 'Or paste https:// Image URL (optional)'
                   }
                   className="md:col-span-4 h-11 px-3 rounded-xl bg-white border border-[#DCE5DE] text-xs sm:text-sm"
                 />
 
-                <div className="md:col-span-3 flex items-center gap-2.5 justify-end">
-                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#EEF3EF] border border-[#DCE5DE] flex items-center justify-center shrink-0">
-                    {catImgPreview ? (
-                      <img src={catImgPreview} alt="Category preview" className="w-full h-full object-cover" />
-                    ) : catImg ? (
-                      <SmartImage
-                        src={catImg}
-                        alt="Category preview"
-                        className="w-full h-full object-cover"
-                        fallback={<CategoryIcon name={catIcon || 'Store'} className="w-5 h-5 text-[#14532D]" />}
-                      />
-                    ) : (
-                      <CategoryIcon name={catIcon || 'Store'} className="w-5 h-5 text-[#14532D]/60" />
+                <div className="md:col-span-3 flex items-center gap-2.5 justify-between md:justify-end">
+                  <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#142019] cursor-pointer whitespace-nowrap">
+                    <input
+                      type="checkbox"
+                      checked={catActive}
+                      onChange={(e) => setCatActive(e.target.checked)}
+                      className="w-4 h-4 accent-[#14532D]"
+                    />
+                    <span>{lang === 'hi' ? 'सक्रिय' : 'Active'}</span>
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <div className="w-11 h-11 rounded-xl overflow-hidden bg-[#EEF3EF] border border-[#DCE5DE] flex items-center justify-center shrink-0">
+                      {catImgPreview ? (
+                        <img src={catImgPreview} alt="Category preview" className="w-full h-full object-cover" />
+                      ) : catImg ? (
+                        <SmartImage
+                          src={catImg}
+                          alt="Category preview"
+                          className="w-full h-full object-cover"
+                          fallback={<CategoryIcon name={catIcon || 'Store'} className="w-5 h-5 text-[#14532D]" />}
+                        />
+                      ) : (
+                        <CategoryIcon name={catIcon || 'Store'} className="w-5 h-5 text-[#14532D]/60" />
+                      )}
+                    </div>
+                    {(catImg || catImgFile) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCatImg('');
+                          setCatImgFile(null);
+                        }}
+                        className="btn-3d-soft px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                      >
+                        {lang === 'hi' ? 'हटाएं' : 'Clear'}
+                      </button>
                     )}
                   </div>
-                  {(catImg || catImgFile) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCatImg('');
-                        setCatImgFile(null);
-                      }}
-                      className="btn-3d-soft px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer whitespace-nowrap"
-                    >
-                      {lang === 'hi' ? 'फोटो हटाएं' : 'Clear'}
-                    </button>
-                  )}
                 </div>
               </div>
             </form>
@@ -961,10 +1121,13 @@ export function AdminDashboardPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
             {categories.map((c) => {
               const thumb = c.imageUrl || CATEGORY_IMAGES[c.categoryId] || '';
+              const isEditingThis = editingCatId === c.categoryId;
               return (
                 <div
                   key={c.categoryId}
-                  className="surface-3d p-4 rounded-2xl flex items-center justify-between gap-2.5"
+                  className={`surface-3d p-4 rounded-2xl flex items-center justify-between gap-2.5 ${
+                    isEditingThis ? 'ring-2 ring-[#FACC15]' : ''
+                  }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#EEF3EF] border border-[#DCE5DE] shrink-0 flex items-center justify-center">
@@ -996,20 +1159,11 @@ export function AdminDashboardPage() {
                       <button
                         type="button"
                         aria-label="Edit category"
-                        onClick={() => {
-                          setEditingCatId(c.categoryId);
-                          setCatId(c.categoryId);
-                          setCatEn(c.nameEnglish);
-                          setCatHi(c.nameHindi);
-                          setCatIcon(c.icon || 'Store');
-                          setCatOrder(String(c.displayOrder));
-                          setCatActive(c.isActive);
-                          setCatImg(c.imageUrl || '');
-                          setCatImgFile(null);
-                        }}
-                        className="btn-3d-soft p-2 rounded-lg cursor-pointer"
+                        onClick={() => startEditCategory(c)}
+                        className="btn-3d-soft px-2.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <Edit3 className="w-4 h-4" />
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">{lang === 'hi' ? 'बदलें' : 'Edit'}</span>
                       </button>
                       <button
                         type="button"
@@ -1026,10 +1180,14 @@ export function AdminDashboardPage() {
                           deleteCategoryAdmin(c.categoryId)
                             .then(() => {
                               showToast('Category deleted.', 'success');
+                              if (editingCatId === c.categoryId) resetCategoryForm();
                               return loadAll();
                             })
                             .catch((err) => {
-                              showToast(err instanceof Error ? err.message : 'Delete failed.', 'error');
+                              showToast(
+                                formatFirestoreSaveError(err, lang, 'Delete failed.'),
+                                'error'
+                              );
                             })
                         }
                         className="btn-3d-danger p-2 rounded-lg cursor-pointer"

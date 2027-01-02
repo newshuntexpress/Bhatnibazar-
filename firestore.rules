@@ -350,6 +350,32 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidContactSettings(data, docId) {
+      return docId == 'contact'
+        && data.keys().hasAll([
+          'settingId', 'supportEmail', 'adminEmail', 'phone', 'whatsapp',
+          'addressEnglish', 'addressHindi', 'hoursEnglish', 'hoursHindi', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'settingId', 'supportEmail', 'adminEmail', 'phone', 'whatsapp',
+          'addressEnglish', 'addressHindi', 'hoursEnglish', 'hoursHindi', 'updatedAt'
+        ])
+        && data.settingId == 'contact'
+        && data.supportEmail is string && data.supportEmail.size() >= 5 && data.supportEmail.size() <= 120
+        && data.supportEmail.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && data.adminEmail is string && data.adminEmail.size() >= 5 && data.adminEmail.size() <= 120
+        && data.adminEmail.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && data.phone is string && data.phone.size() <= 20
+        && (data.phone.size() == 0 || data.phone.matches('^[0-9+\\-\\s]+$'))
+        && data.whatsapp is string && data.whatsapp.size() <= 20
+        && (data.whatsapp.size() == 0 || data.whatsapp.matches('^[0-9+\\-\\s]+$'))
+        && data.addressEnglish is string && data.addressEnglish.size() <= 240
+        && data.addressHindi is string && data.addressHindi.size() <= 240
+        && data.hoursEnglish is string && data.hoursEnglish.size() <= 160
+        && data.hoursHindi is string && data.hoursHindi.size() <= 160
+        && data.updatedAt is timestamp;
+    }
+
     function isValidSubscriptionPayment(data, docId) {
       return data.keys().hasAll([
           'paymentId', 'shopId', 'ownerUid', 'shopName', 'ownerName', 'shopWhatsapp',
@@ -780,14 +806,16 @@ service cloud.firestore {
       allow delete: if isValidId(planId) && isManagerOrAdmin();
     }
 
-    // App Settings (merchant UPI ID, merchant name, admin WhatsApp): public read on 'payment', admin/manager write
+    // App Settings (merchant payment settings & public direct contact details): public read on 'payment'/'contact', admin/manager write
     match /appSettings/{settingId} {
-      allow get: if settingId == 'payment';
+      allow get: if settingId == 'payment' || settingId == 'contact';
       allow list: if isStaffPanelUser();
       allow create, update: if isManagerOrAdmin()
-        && settingId == 'payment'
-        && isValidPaymentSettings(incoming(), settingId)
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && (
+          (settingId == 'payment' && isValidPaymentSettings(incoming(), settingId)) ||
+          (settingId == 'contact' && isValidContactSettings(incoming(), settingId))
+        );
       allow delete: if false;
     }
 

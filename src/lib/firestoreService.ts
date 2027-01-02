@@ -41,6 +41,11 @@ import {
   type SubscriptionPayment,
   type SubscriptionPlan,
 } from './subscription';
+import {
+  DEFAULT_CONTACT_SETTINGS,
+  normalizeContactSettings,
+  type ContactSettings,
+} from './contactSettings';
 import { generateShopkeeperId, getGeohashBounds, haversineDistanceKm } from './geo';
 
 function isPermissionDeniedError(error: unknown): boolean {
@@ -127,33 +132,41 @@ export async function saveCategoryAdmin(
 ): Promise<void> {
   let exists = !isNew;
   try {
-    const ref = doc(db, 'categories', cat.categoryId);
-    const snap = await getDoc(ref);
-    exists = snap.exists();
-    const imageUrl = (cat.imageUrl ?? '').trim();
-    if (!exists) {
-      await setDoc(ref, {
-        categoryId: cat.categoryId,
-        nameEnglish: cat.nameEnglish,
-        nameHindi: cat.nameHindi,
-        icon: cat.icon,
-        imageUrl,
-        isActive: cat.isActive,
-        displayOrder: cat.displayOrder,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await updateDoc(ref, {
-        nameEnglish: cat.nameEnglish,
-        nameHindi: cat.nameHindi,
-        icon: cat.icon,
-        imageUrl,
-        isActive: cat.isActive,
-        displayOrder: cat.displayOrder,
-        updatedAt: serverTimestamp(),
-      });
-    }
+    await runWithTokenRetry(async () => {
+      const ref = doc(db, 'categories', cat.categoryId);
+      const snap = await getDoc(ref);
+      exists = snap.exists();
+      const imageUrl = (cat.imageUrl ?? '').trim().slice(0, 1000);
+      const cleanOrder = Number.isFinite(cat.displayOrder)
+        ? Math.min(999, Math.max(0, Math.round(cat.displayOrder)))
+        : 16;
+      const cleanIcon = (cat.icon || 'Store').trim().slice(0, 40) || 'Store';
+      const cleanEn = cat.nameEnglish.trim().slice(0, 60);
+      const cleanHi = cat.nameHindi.trim().slice(0, 60);
+      if (!exists) {
+        await setDoc(ref, {
+          categoryId: cat.categoryId,
+          nameEnglish: cleanEn,
+          nameHindi: cleanHi,
+          icon: cleanIcon,
+          imageUrl,
+          isActive: Boolean(cat.isActive),
+          displayOrder: cleanOrder,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await updateDoc(ref, {
+          nameEnglish: cleanEn,
+          nameHindi: cleanHi,
+          icon: cleanIcon,
+          imageUrl,
+          isActive: Boolean(cat.isActive),
+          displayOrder: cleanOrder,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    });
   } catch (error) {
     handleFirestoreError(error, exists ? OperationType.UPDATE : OperationType.CREATE, `categories/${cat.categoryId}`);
   }
@@ -221,29 +234,49 @@ export async function saveAdCategoryAdmin(
   adCat: Omit<AdCategory, 'createdAt' | 'updatedAt'>,
   isNew: boolean
 ): Promise<void> {
+  let exists = !isNew;
   try {
-    const ref = doc(db, 'adCategories', adCat.adCategoryId);
-    if (isNew) {
-      await setDoc(ref, {
-        ...adCat,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await updateDoc(ref, {
-        nameEnglish: adCat.nameEnglish,
-        nameHindi: adCat.nameHindi,
-        description: adCat.description,
-        pricePerDay: adCat.pricePerDay,
-        isActive: adCat.isActive,
-        displayOrder: adCat.displayOrder,
-        updatedAt: serverTimestamp(),
-      });
-    }
+    await runWithTokenRetry(async () => {
+      const ref = doc(db, 'adCategories', adCat.adCategoryId);
+      const snap = await getDoc(ref);
+      exists = snap.exists();
+      const cleanOrder = Number.isFinite(adCat.displayOrder)
+        ? Math.min(999, Math.max(0, Math.round(adCat.displayOrder)))
+        : 1;
+      const cleanPrice = Number.isFinite(adCat.pricePerDay)
+        ? Math.min(1000000, Math.max(0, adCat.pricePerDay))
+        : 0;
+      const cleanEn = adCat.nameEnglish.trim().slice(0, 60);
+      const cleanHi = adCat.nameHindi.trim().slice(0, 60);
+      const cleanDesc = (adCat.description || '').trim().slice(0, 240);
+      if (!exists) {
+        await setDoc(ref, {
+          adCategoryId: adCat.adCategoryId,
+          nameEnglish: cleanEn,
+          nameHindi: cleanHi,
+          description: cleanDesc,
+          pricePerDay: cleanPrice,
+          isActive: Boolean(adCat.isActive),
+          displayOrder: cleanOrder,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await updateDoc(ref, {
+          nameEnglish: cleanEn,
+          nameHindi: cleanHi,
+          description: cleanDesc,
+          pricePerDay: cleanPrice,
+          isActive: Boolean(adCat.isActive),
+          displayOrder: cleanOrder,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    });
   } catch (error) {
     handleFirestoreError(
       error,
-      isNew ? OperationType.CREATE : OperationType.UPDATE,
+      exists ? OperationType.UPDATE : OperationType.CREATE,
       `adCategories/${adCat.adCategoryId}`
     );
   }
@@ -1108,6 +1141,39 @@ export async function savePaymentSettingsAdmin(
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'appSettings/payment');
+  }
+}
+
+export async function fetchContactSettings(): Promise<ContactSettings> {
+  try {
+    const snap = await getDoc(doc(db, 'appSettings', 'contact'));
+    if (!snap.exists()) return DEFAULT_CONTACT_SETTINGS;
+    return normalizeContactSettings(snap.data() as Partial<ContactSettings>);
+  } catch {
+    return DEFAULT_CONTACT_SETTINGS;
+  }
+}
+
+export async function saveContactSettingsAdmin(
+  settings: Omit<ContactSettings, 'settingId' | 'updatedAt'>
+): Promise<void> {
+  try {
+    await runWithTokenRetry(() =>
+      setDoc(doc(db, 'appSettings', 'contact'), {
+        settingId: 'contact',
+        supportEmail: settings.supportEmail.trim().slice(0, 120),
+        adminEmail: settings.adminEmail.trim().slice(0, 120),
+        phone: settings.phone.trim().slice(0, 20),
+        whatsapp: settings.whatsapp.trim().slice(0, 20),
+        addressEnglish: settings.addressEnglish.trim().slice(0, 240),
+        addressHindi: settings.addressHindi.trim().slice(0, 240),
+        hoursEnglish: settings.hoursEnglish.trim().slice(0, 160),
+        hoursHindi: settings.hoursHindi.trim().slice(0, 160),
+        updatedAt: serverTimestamp(),
+      })
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'appSettings/contact');
   }
 }
 

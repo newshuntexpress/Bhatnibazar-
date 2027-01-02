@@ -34,6 +34,8 @@ const ICON_MAP = {
   Store,
 } as const;
 
+export const CATEGORY_ICON_OPTIONS = Object.keys(ICON_MAP) as Array<keyof typeof ICON_MAP>;
+
 export function CategoryIcon({
   name,
   className = 'w-5 h-5',

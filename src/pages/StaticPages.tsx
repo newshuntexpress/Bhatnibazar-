@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -11,7 +11,9 @@ import {
   Lock,
   Mail,
   MapPin,
+  MessageCircle,
   MessageSquare,
+  Phone,
   Send,
   Shield,
   ShieldCheck,
@@ -21,9 +23,12 @@ import {
 import { useLanguage } from '../contexts/LanguageContext';
 import { useToast } from '../contexts/ToastContext';
 import { usePageMeta } from '../lib/seo';
-
-const SUPPORT_EMAIL = 'support@bhatnibazar.in';
-const ADMIN_EMAIL = 'newshuntexpress@gmail.com';
+import {
+  DEFAULT_CONTACT_SETTINGS,
+  type ContactSettings,
+} from '../lib/contactSettings';
+import { fetchContactSettings } from '../lib/firestoreService';
+import { buildWhatsAppLink } from '../lib/geo';
 
 function InfoPageShell({
   icon: Icon,
@@ -223,6 +228,7 @@ export function ContactPage() {
     'Reach the Bhatni Bazar support team for shop verification, technical help, or feedback.'
   );
 
+  const [contactDetails, setContactDetails] = useState<ContactSettings>(DEFAULT_CONTACT_SETTINGS);
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
   const [subject, setSubject] = useState(
@@ -231,11 +237,45 @@ export function ContactPage() {
   const [message, setMessage] = useState('');
   const [sentDraft, setSentDraft] = useState(false);
 
-  const copyEmail = async (value: string) => {
+  useEffect(() => {
+    let active = true;
+    fetchContactSettings()
+      .then((data) => {
+        if (active) setContactDetails(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const supportEmail = contactDetails.supportEmail || DEFAULT_CONTACT_SETTINGS.supportEmail;
+  const adminEmail = contactDetails.adminEmail || supportEmail;
+  const phoneNumber = contactDetails.phone.trim();
+  const whatsappNumber = contactDetails.whatsapp.trim();
+  const telHref = phoneNumber ? `tel:${phoneNumber.replace(/[^0-9+]/g, '')}` : '';
+  const waHref = whatsappNumber
+    ? buildWhatsAppLink(
+        whatsappNumber,
+        lang === 'hi'
+          ? 'नमस्ते, मुझे भटनी बाजार के बारे में सहायता चाहिए।'
+          : 'Hello, I need help with Bhatni Bazar.'
+      )
+    : '';
+  const displayAddress =
+    lang === 'hi'
+      ? contactDetails.addressHindi || contactDetails.addressEnglish
+      : contactDetails.addressEnglish || contactDetails.addressHindi;
+  const displayHours =
+    lang === 'hi'
+      ? contactDetails.hoursHindi || contactDetails.hoursEnglish
+      : contactDetails.hoursEnglish || contactDetails.hoursHindi;
+
+  const copyText = async (value: string, labelHi: string, labelEn: string) => {
     try {
       await navigator.clipboard.writeText(value);
       showToast(
-        lang === 'hi' ? `ईमेल कॉपी हुआ: ${value}` : `Copied email: ${value}`,
+        lang === 'hi' ? `${labelHi} कॉपी हुआ: ${value}` : `Copied ${labelEn}: ${value}`,
         'success'
       );
     } catch {
@@ -255,7 +295,7 @@ export function ContactPage() {
       return;
     }
     const body = `Name: ${name.trim()}\nPhone/Email: ${contact.trim() || 'Not provided'}\n\nMessage:\n${message.trim()}`;
-    const mailtoUrl = `mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent(
+    const mailtoUrl = `mailto:${adminEmail}?subject=${encodeURIComponent(
       `[Bhatni Bazar] ${subject.trim() || 'Inquiry'}`
     )}&body=${encodeURIComponent(body)}`;
     window.location.href = mailtoUrl;
@@ -291,19 +331,19 @@ export function ContactPage() {
                 <span>{lang === 'hi' ? 'सहायता ईमेल (Support)' : 'Support Email'}</span>
               </div>
               <div className="font-semibold text-sm sm:text-base text-[#14532D] break-all">
-                {SUPPORT_EMAIL}
+                {supportEmail}
               </div>
               <div className="flex flex-wrap gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => copyEmail(SUPPORT_EMAIL)}
+                  onClick={() => copyText(supportEmail, 'ईमेल', 'email')}
                   className="btn-3d-soft inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   <span>{lang === 'hi' ? 'कॉपी करें' : 'Copy'}</span>
                 </button>
                 <a
-                  href={`mailto:${SUPPORT_EMAIL}`}
+                  href={`mailto:${supportEmail}`}
                   className="btn-3d-primary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold"
                 >
                   <Send className="w-3.5 h-3.5" />
@@ -318,19 +358,19 @@ export function ContactPage() {
                 <span>{lang === 'hi' ? 'एडमिन व सत्यापन डेस्क' : 'Admin & Verification Desk'}</span>
               </div>
               <div className="font-semibold text-sm sm:text-base text-[#14532D] break-all">
-                {ADMIN_EMAIL}
+                {adminEmail}
               </div>
               <div className="flex flex-wrap gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => copyEmail(ADMIN_EMAIL)}
+                  onClick={() => copyText(adminEmail, 'ईमेल', 'email')}
                   className="btn-3d-soft inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   <span>{lang === 'hi' ? 'कॉपी करें' : 'Copy'}</span>
                 </button>
                 <a
-                  href={`mailto:${ADMIN_EMAIL}`}
+                  href={`mailto:${adminEmail}`}
                   className="btn-3d-fresh inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold"
                 >
                   <Send className="w-3.5 h-3.5" />
@@ -339,23 +379,79 @@ export function ContactPage() {
               </div>
             </div>
 
-            <div className="flex items-start gap-3 text-sm text-[#4B5B51]">
-              <MapPin className="w-4 h-4 text-[#16A34A] shrink-0 mt-0.5" />
-              <span>
-                {lang === 'hi'
-                  ? 'भटनी बाजार, जिला देवरिया, उत्तर प्रदेश – 274701'
-                  : 'Bhatni Bazar, District Deoria, Uttar Pradesh – 274701'}
-              </span>
-            </div>
+            {phoneNumber && (
+              <div className="p-4 rounded-2xl bg-[#F4F7F5] border border-[#DCE5DE] space-y-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#4B5B51]">
+                  <Phone className="w-4 h-4 text-[#0F5288]" />
+                  <span>{lang === 'hi' ? 'हेल्पलाइन फ़ोन' : 'Helpline Phone'}</span>
+                </div>
+                <div className="font-semibold text-sm sm:text-base text-[#142019] tabular-nums">
+                  {phoneNumber}
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => copyText(phoneNumber, 'फ़ोन नंबर', 'phone')}
+                    className="btn-3d-soft inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>{lang === 'hi' ? 'कॉपी करें' : 'Copy'}</span>
+                  </button>
+                  <a
+                    href={telHref}
+                    className="btn-3d-primary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold"
+                  >
+                    <Phone className="w-3.5 h-3.5" />
+                    <span>{lang === 'hi' ? 'कॉल करें' : 'Call Now'}</span>
+                  </a>
+                </div>
+              </div>
+            )}
 
-            <div className="flex items-start gap-3 text-sm text-[#4B5B51]">
-              <Clock className="w-4 h-4 text-[#16A34A] shrink-0 mt-0.5" />
-              <span>
-                {lang === 'hi'
-                  ? 'सहायता समय: सोमवार से शनिवार, सुबह 9:00 बजे से शाम 7:00 बजे तक'
-                  : 'Support Hours: Monday to Saturday, 9:00 AM – 7:00 PM IST'}
-              </span>
-            </div>
+            {whatsappNumber && (
+              <div className="p-4 rounded-2xl bg-[#F4F7F5] border border-[#DCE5DE] space-y-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#4B5B51]">
+                  <MessageCircle className="w-4 h-4 text-[#16A34A]" />
+                  <span>{lang === 'hi' ? 'WhatsApp सहायता' : 'WhatsApp Support'}</span>
+                </div>
+                <div className="font-semibold text-sm sm:text-base text-[#142019] tabular-nums">
+                  {whatsappNumber}
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => copyText(whatsappNumber, 'WhatsApp नंबर', 'WhatsApp number')}
+                    className="btn-3d-soft inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>{lang === 'hi' ? 'कॉपी करें' : 'Copy'}</span>
+                  </button>
+                  <a
+                    href={waHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn-3d-fresh inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    <span>{lang === 'hi' ? 'WhatsApp करें' : 'Chat on WhatsApp'}</span>
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {displayAddress && (
+              <div className="flex items-start gap-3 text-sm text-[#4B5B51]">
+                <MapPin className="w-4 h-4 text-[#16A34A] shrink-0 mt-0.5" />
+                <span>{displayAddress}</span>
+              </div>
+            )}
+
+            {displayHours && (
+              <div className="flex items-start gap-3 text-sm text-[#4B5B51]">
+                <Clock className="w-4 h-4 text-[#16A34A] shrink-0 mt-0.5" />
+                <span>{displayHours}</span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -452,8 +548,8 @@ export function ContactPage() {
               <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
               <span>
                 {lang === 'hi'
-                  ? `यदि ईमेल ऐप नहीं खुला, तो ऊपर दिए बटन से ${ADMIN_EMAIL} कॉपी करके मेल भेजें।`
-                  : `If your mail app did not open, copy ${ADMIN_EMAIL} above and email us directly.`}
+                  ? `यदि ईमेल ऐप नहीं खुला, तो ऊपर दिए बटन से ${adminEmail} कॉपी करके मेल भेजें।`
+                  : `If your mail app did not open, copy ${adminEmail} above and email us directly.`}
               </span>
             </div>
           )}
@@ -502,6 +598,21 @@ export function PrivacyPage() {
     'Read how Bhatni Bazar protects customer live location, shopkeeper account data, and database security.'
   );
 
+  const [contactDetails, setContactDetails] = useState<ContactSettings>(DEFAULT_CONTACT_SETTINGS);
+  useEffect(() => {
+    let active = true;
+    fetchContactSettings()
+      .then((data) => {
+        if (active) setContactDetails(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+  const supportEmail = contactDetails.supportEmail || DEFAULT_CONTACT_SETTINGS.supportEmail;
+  const adminEmail = contactDetails.adminEmail || DEFAULT_CONTACT_SETTINGS.adminEmail;
+
   const sections =
     lang === 'hi'
       ? [
@@ -527,7 +638,7 @@ export function PrivacyPage() {
           },
           {
             title: '6. डेटा संशोधन या हटाने का अनुरोध',
-            body: 'कोई भी दुकानदार अपने डैशबोर्ड से अपनी दुकान या उत्पाद अपडेट या हटा सकता है। खाता या डेटा स्थायी रूप से हटाने के लिए आप हमें support@bhatnibazar.in या newshuntexpress@gmail.com पर ईमेल कर सकते हैं।',
+            body: `कोई भी दुकानदार अपने डैशबोर्ड से अपनी दुकान या उत्पाद अपडेट या हटा सकता है। खाता या डेटा स्थायी रूप से हटाने के लिए आप हमें ${supportEmail} या ${adminEmail} पर ईमेल कर सकते हैं।`,
           },
           {
             title: '7. नीति में बदलाव व संपर्क',
@@ -557,7 +668,7 @@ export function PrivacyPage() {
           },
           {
             title: '6. Data Updates & Deletion Requests',
-            body: 'Merchants may edit their shop details or delete products anytime from their dashboard. To request permanent account or listing removal, email support@bhatnibazar.in or newshuntexpress@gmail.com.',
+            body: `Merchants may edit their shop details or delete products anytime from their dashboard. To request permanent account or listing removal, email ${supportEmail} or ${adminEmail}.`,
           },
           {
             title: '7. Policy Updates & Contact',

@@ -275,6 +275,35 @@
       },
       "required": ["settingId", "upiId", "merchantName", "adminWhatsapp", "trialDays", "updatedAt"]
     },
+    "ContactSettings": {
+      "title": "ContactSettings",
+      "description": "Public direct contact details shown on the Contact Us and Privacy pages, editable by admins and managers.",
+      "type": "object",
+      "properties": {
+        "settingId": { "type": "string", "enum": ["contact"] },
+        "supportEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 120 },
+        "adminEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 20, "pattern": "^[0-9+\\-\\s]*$" },
+        "whatsapp": { "type": "string", "maxLength": 20, "pattern": "^[0-9+\\-\\s]*$" },
+        "addressEnglish": { "type": "string", "maxLength": 240 },
+        "addressHindi": { "type": "string", "maxLength": 240 },
+        "hoursEnglish": { "type": "string", "maxLength": 160 },
+        "hoursHindi": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "settingId",
+        "supportEmail",
+        "adminEmail",
+        "phone",
+        "whatsapp",
+        "addressEnglish",
+        "addressHindi",
+        "hoursEnglish",
+        "hoursHindi",
+        "updatedAt"
+      ]
+    },
     "SubscriptionPayment": {
       "title": "SubscriptionPayment",
       "description": "Shopkeeper UPI payment proof submitted for admin verification and pack activation.",
@@ -348,7 +377,7 @@
     },
     "/appSettings/{settingId}": {
       "schema": { "$ref": "PaymentSettings" },
-      "description": "Merchant UPI ID, name, and WhatsApp settings for dynamic QR generation."
+      "description": "Public app configuration documents: 'payment' (PaymentSettings) and 'contact' (ContactSettings). Managed by admin/manager."
     },
     "/subscriptionPayments/{paymentId}": {
       "schema": { "$ref": "SubscriptionPayment" },
