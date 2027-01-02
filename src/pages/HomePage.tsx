@@ -109,10 +109,6 @@ export function HomePage() {
     navigate(`/search?${params.toString()}`);
   };
 
-  const visualCategories = ['grocery', 'clothing', 'sweets', 'mobile']
-    .map((id) => categories.find((c) => c.categoryId === id))
-    .filter((c): c is Category => Boolean(c));
-
   return (
     <div>
       {/* Hero Section */}
@@ -251,75 +247,41 @@ export function HomePage() {
           </Link>
         </div>
 
-        {/* 4 Editorial Visual Category Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-7">
-          {visualCategories.map((cat) => (
-            <Link
-              key={cat.categoryId}
-              to={`/shops?category=${cat.categoryId}`}
-              className="group card-3d relative rounded-2xl overflow-hidden aspect-[4/3]"
-            >
-              <SmartImage
-                src={cat.imageUrl || CATEGORY_IMAGES[cat.categoryId] || ''}
-                alt={lang === 'hi' ? cat.nameHindi : cat.nameEnglish}
-                loading="lazy"
-                className="w-full h-full object-cover group-hover:scale-[1.05] transition-transform duration-300"
-                fallback={
-                  <div className="w-full h-full flex items-center justify-center bg-[#EEF3EF] text-[#14532D]">
-                    <CategoryIcon name={cat.icon} className="w-10 h-10" />
-                  </div>
-                }
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
-              <div className="absolute bottom-3 left-3.5 right-3.5 text-white drop-shadow-sm">
-                <div className="font-display font-semibold text-base sm:text-lg leading-tight">
-                  {lang === 'hi' ? cat.nameHindi : cat.nameEnglish}
-                </div>
-                <div className="text-xs text-white/85">
-                  {lang === 'hi' ? cat.nameEnglish : cat.nameHindi}
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
-
-        {/* Remaining Category Links */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5">
-          {categories
-            .filter((c) => !['grocery', 'clothing', 'sweets', 'mobile'].includes(c.categoryId))
-            .slice(0, 12)
-            .map((cat) => {
-              const thumb = cat.imageUrl || CATEGORY_IMAGES[cat.categoryId] || '';
-              return (
-                <Link
-                  key={cat.categoryId}
-                  to={`/shops?category=${cat.categoryId}`}
-                  className="card-3d flex items-center gap-2.5 p-3 rounded-xl min-h-[60px]"
-                >
-                  {thumb ? (
-                    <span className="w-9 h-9 rounded-lg overflow-hidden bg-[#EEF3EF] border border-[#DCE5DE] shrink-0 block">
-                      <SmartImage
-                        src={thumb}
-                        alt={lang === 'hi' ? cat.nameHindi : cat.nameEnglish}
-                        className="w-full h-full object-cover"
-                        fallback={
-                          <span className="w-full h-full icon-3d text-[#14532D] flex items-center justify-center">
-                            <CategoryIcon name={cat.icon} className="w-4 h-4" />
-                          </span>
-                        }
-                      />
-                    </span>
-                  ) : (
-                    <span className="w-9 h-9 rounded-lg icon-3d text-[#14532D] flex items-center justify-center shrink-0">
-                      <CategoryIcon name={cat.icon} className="w-4 h-4" />
-                    </span>
-                  )}
-                  <span className="text-xs sm:text-sm font-semibold text-[#142019] truncate">
-                    {lang === 'hi' ? cat.nameHindi : cat.nameEnglish}
+        {/* Compact Small-Icon Category Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3">
+          {categories.slice(0, 18).map((cat) => {
+            const thumb = cat.imageUrl || CATEGORY_IMAGES[cat.categoryId] || '';
+            return (
+              <Link
+                key={cat.categoryId}
+                to={`/shops?category=${cat.categoryId}`}
+                className="group card-3d flex items-center gap-2 p-2.5 rounded-xl min-h-[48px]"
+              >
+                {thumb ? (
+                  <span className="w-7 h-7 rounded-lg overflow-hidden bg-[#EEF3EF] border border-[#DCE5DE] shrink-0 block">
+                    <SmartImage
+                      src={thumb}
+                      alt={lang === 'hi' ? cat.nameHindi : cat.nameEnglish}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-[1.06] transition-transform duration-300"
+                      fallback={
+                        <span className="w-full h-full icon-3d text-[#14532D] flex items-center justify-center">
+                          <CategoryIcon name={cat.icon} className="w-3.5 h-3.5" />
+                        </span>
+                      }
+                    />
                   </span>
-                </Link>
-              );
-            })}
+                ) : (
+                  <span className="w-7 h-7 rounded-lg icon-3d text-[#14532D] flex items-center justify-center shrink-0">
+                    <CategoryIcon name={cat.icon} className="w-3.5 h-3.5" />
+                  </span>
+                )}
+                <span className="text-xs font-semibold text-[#142019] group-hover:text-[#14532D] truncate">
+                  {lang === 'hi' ? cat.nameHindi : cat.nameEnglish}
+                </span>
+              </Link>
+            );
+          })}
         </div>
       </section>
 

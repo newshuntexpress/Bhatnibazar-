@@ -32,37 +32,37 @@ export function CategoriesPage() {
           : 'Choose a category to browse approved local shops.'}
       </p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
         {categories.map((cat) => {
           const thumb = cat.imageUrl || CATEGORY_IMAGES[cat.categoryId];
           return (
             <Link
               key={cat.categoryId}
               to={`/shops?category=${cat.categoryId}`}
-              className="group card-3d flex items-center gap-4 p-4 rounded-2xl"
+              className="group card-3d flex items-center gap-2.5 p-3 rounded-xl"
             >
               {thumb ? (
                 <SmartImage
                   src={thumb}
                   alt={cat.nameEnglish}
                   loading="lazy"
-                  className="w-16 h-16 rounded-xl object-cover shrink-0 bg-[#EEF3EF] border-2 border-white shadow-[0_3px_0_#bfd0d6,0_8px_16px_-6px_rgba(8,47,73,0.22)]"
+                  className="w-9 h-9 rounded-lg object-cover shrink-0 bg-[#EEF3EF] border border-white shadow-[0_2px_0_#bfd0d6,0_5px_10px_-4px_rgba(8,47,73,0.2)]"
                   fallback={
-                    <div className="w-16 h-16 rounded-xl icon-3d text-[#14532D] flex items-center justify-center shrink-0">
-                      <CategoryIcon name={cat.icon} className="w-7 h-7" />
+                    <div className="w-9 h-9 rounded-lg icon-3d text-[#14532D] flex items-center justify-center shrink-0">
+                      <CategoryIcon name={cat.icon} className="w-4 h-4" />
                     </div>
                   }
                 />
               ) : (
-                <div className="w-16 h-16 rounded-xl icon-3d text-[#14532D] flex items-center justify-center shrink-0">
-                  <CategoryIcon name={cat.icon} className="w-7 h-7" />
+                <div className="w-9 h-9 rounded-lg icon-3d text-[#14532D] flex items-center justify-center shrink-0">
+                  <CategoryIcon name={cat.icon} className="w-4 h-4" />
                 </div>
               )}
               <div className="min-w-0">
-                <h2 className="font-display font-semibold text-base text-[#142019] group-hover:text-[#14532D] truncate">
+                <h2 className="font-display font-semibold text-xs sm:text-sm text-[#142019] group-hover:text-[#14532D] truncate">
                   {lang === 'hi' ? cat.nameHindi : cat.nameEnglish}
                 </h2>
-                <p className="text-xs text-[#4F5F55] truncate mt-0.5">
+                <p className="text-[11px] text-[#4F5F55] truncate">
                   {lang === 'hi' ? cat.nameEnglish : cat.nameHindi}
                 </p>
               </div>

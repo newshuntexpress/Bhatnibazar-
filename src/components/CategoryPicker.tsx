@@ -25,23 +25,23 @@ export function CategoryPicker({ categories, value, onChange, lang }: Props) {
               type="button"
               onClick={() => onChange(cat.categoryId)}
               aria-pressed={active}
-              className={`relative flex items-center gap-2 p-2 rounded-xl text-left border-2 transition-all cursor-pointer ${
+              className={`relative flex items-center gap-2 p-1.5 rounded-xl text-left border-2 transition-all cursor-pointer ${
                 active
                   ? 'border-[#14532D] bg-[#ECFDF3] shadow-[0_3px_0_#14532D]'
                   : 'border-[#DCE5DE] bg-white hover:border-[#16A34A]/60'
               }`}
             >
-              <div className="w-10 h-10 rounded-lg overflow-hidden bg-[#EEF3EF] border border-[#DCE5DE] shrink-0 flex items-center justify-center">
+              <div className="w-7 h-7 rounded-md overflow-hidden bg-[#EEF3EF] border border-[#DCE5DE] shrink-0 flex items-center justify-center">
                 {thumb ? (
                   <SmartImage
                     src={thumb}
                     alt={cat.nameEnglish}
                     loading="lazy"
                     className="w-full h-full object-cover"
-                    fallback={<CategoryIcon name={cat.icon} className="w-4 h-4 text-[#14532D]" />}
+                    fallback={<CategoryIcon name={cat.icon} className="w-3.5 h-3.5 text-[#14532D]" />}
                   />
                 ) : (
-                  <CategoryIcon name={cat.icon} className="w-4 h-4 text-[#14532D]" />
+                  <CategoryIcon name={cat.icon} className="w-3.5 h-3.5 text-[#14532D]" />
                 )}
               </div>
               <div className="min-w-0 flex-1">

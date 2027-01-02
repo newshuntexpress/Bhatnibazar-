@@ -55,3 +55,11 @@ export function getCategoryLabel(
   if (!match) return categoryId;
   return lang === 'hi' ? match.nameHindi : match.nameEnglish;
 }
+
+export function getNextDisplayOrder(items: Array<{ displayOrder?: number }>): number {
+  const maxOrder = items.reduce((max, item) => {
+    const val = Number(item.displayOrder);
+    return Number.isFinite(val) && val > max ? val : max;
+  }, 0);
+  return Math.min(999, Math.max(1, Math.floor(maxOrder) + 1));
+}

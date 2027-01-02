@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Edit3, Eye, EyeOff, Megaphone, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useToast } from '../../contexts/ToastContext';
@@ -7,6 +7,7 @@ import {
   saveAdCategoryAdmin,
   seedDefaultAdCategoriesAdmin,
 } from '../../lib/firestoreService';
+import { getNextDisplayOrder } from '../../lib/categories';
 import { formatFirestoreSaveError, formatINR } from '../../lib/validation';
 import type { AdCategory } from '../../lib/types';
 
@@ -30,11 +31,16 @@ export function AdCategoriesTab({
   const [nameHi, setNameHi] = useState('');
   const [desc, setDesc] = useState('');
   const [pricePerDay, setPricePerDay] = useState('149');
-  const [displayOrder, setDisplayOrder] = useState(String(adCategories.length + 1));
+  const [displayOrder, setDisplayOrder] = useState(() => String(getNextDisplayOrder(adCategories)));
   const [isActive, setIsActive] = useState(true);
   const [busy, setBusy] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (editingId) return;
+    setDisplayOrder(String(getNextDisplayOrder(adCategories)));
+  }, [adCategories, editingId]);
 
   const resetForm = () => {
     setEditingId(null);
@@ -43,7 +49,7 @@ export function AdCategoriesTab({
     setNameHi('');
     setDesc('');
     setPricePerDay('149');
-    setDisplayOrder(String(adCategories.length + 1));
+    setDisplayOrder(String(getNextDisplayOrder(adCategories)));
     setIsActive(true);
   };
 
@@ -113,7 +119,12 @@ export function AdCategoriesTab({
       );
       return;
     }
-    const parsedOrder = displayOrder.trim() === '' ? 1 : Number(displayOrder);
+    const parsedOrder =
+      displayOrder.trim() === ''
+        ? editingId
+          ? 1
+          : getNextDisplayOrder(adCategories)
+        : Number(displayOrder);
     if (!Number.isFinite(parsedOrder) || parsedOrder < 0 || parsedOrder > 999) {
       showToast(
         lang === 'hi' ? 'Order नंबर 0 से 999 के बीच रखें।' : 'Display order must be between 0 and 999.',
@@ -306,13 +317,17 @@ export function AdCategoriesTab({
               className="h-11 px-3 rounded-xl bg-white border border-[#DCE5DE] text-sm tabular-nums"
             />
             <input
-              required
               type="number"
               min="0"
               max="999"
               value={displayOrder}
               onChange={(e) => setDisplayOrder(e.target.value)}
-              placeholder="Order"
+              title={
+                lang === 'hi'
+                  ? 'नई श्रेणी के लिए अगला सीरियल नंबर अपने-आप भर जाता है (चाहें तो बदल सकते हैं)'
+                  : 'Automatically fills the next serial number for new ad categories (editable)'
+              }
+              placeholder={lang === 'hi' ? 'S.No. (ऑटो)' : 'S.No. (Auto)'}
               className="h-11 px-3 rounded-xl bg-white border border-[#DCE5DE] text-sm tabular-nums"
             />
           </div>
@@ -369,8 +384,10 @@ export function AdCategoriesTab({
               {ac.description && (
                 <p className="text-xs text-[#4B5B51] leading-relaxed">{ac.description}</p>
               )}
-              <div className="text-[11px] font-semibold flex items-center gap-2 pt-1">
+              <div className="text-[11px] font-semibold flex flex-wrap items-center gap-2 pt-1">
                 <span className="text-[#4B5B51]">ID: {ac.adCategoryId}</span>
+                <span>·</span>
+                <span className="text-[#4B5B51]">S.No. {ac.displayOrder}</span>
                 <span>·</span>
                 <span className={ac.isActive ? 'text-[#15803D]' : 'text-red-700'}>
                   {ac.isActive ? (lang === 'hi' ? 'सक्रिय' : 'Active') : lang === 'hi' ? 'बंद' : 'Hidden'}

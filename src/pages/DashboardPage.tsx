@@ -447,7 +447,7 @@ export function DashboardPage() {
           <div className="flex items-center gap-3.5 min-w-0">
             {shop && (
               <div
-                className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden bg-[#EEF3EF] border-2 border-white ring-1 ring-[#DCE5DE] shadow-md shrink-0 flex items-center justify-center"
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl overflow-hidden bg-[#EEF3EF] border-2 border-white ring-1 ring-[#DCE5DE] shadow-sm shrink-0 flex items-center justify-center"
                 title={getCategoryLabel(categories, shop.categoryId, lang)}
               >
                 <SmartImage
@@ -463,7 +463,7 @@ export function DashboardPage() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <CategoryIcon name={shopCategory?.icon || 'Store'} className="w-6 h-6 text-[#14532D]" />
+                      <CategoryIcon name={shopCategory?.icon || 'Store'} className="w-4 h-4 text-[#14532D]" />
                     )
                   }
                   fallback={
@@ -474,7 +474,7 @@ export function DashboardPage() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <CategoryIcon name={shopCategory?.icon || 'Store'} className="w-6 h-6 text-[#14532D]" />
+                      <CategoryIcon name={shopCategory?.icon || 'Store'} className="w-4 h-4 text-[#14532D]" />
                     )
                   }
                 />

@@ -76,7 +76,7 @@ import { SubscriptionPlansTab } from './admin/SubscriptionPlansTab';
 import { ContactSettingsTab } from './admin/ContactSettingsTab';
 import { SmartImage } from '../components/SmartImage';
 import { CategoryIcon, CATEGORY_ICON_OPTIONS } from '../components/CategoryIcon';
-import { CATEGORY_IMAGES } from '../lib/categories';
+import { CATEGORY_IMAGES, getNextDisplayOrder } from '../lib/categories';
 import { uploadCompressedImage } from '../lib/imageCompression';
 
 type Tab = 'shops' | 'products' | 'categories' | 'adCategories' | 'banners' | 'subscriptions' | 'plans' | 'contact' | 'team';
@@ -136,7 +136,7 @@ export function AdminDashboardPage() {
   const [catEn, setCatEn] = useState('');
   const [catHi, setCatHi] = useState('');
   const [catIcon, setCatIcon] = useState('Store');
-  const [catOrder, setCatOrder] = useState('16');
+  const [catOrder, setCatOrder] = useState('1');
   const [catActive, setCatActive] = useState(true);
   const [catImg, setCatImg] = useState('');
   const [catImgFile, setCatImgFile] = useState<File | null>(null);
@@ -190,6 +190,11 @@ export function AdminDashboardPage() {
     if (!authReady || !isStaffPanel) return;
     void loadAll();
   }, [authReady, isStaffPanel, isAdmin]);
+
+  useEffect(() => {
+    if (editingCatId) return;
+    setCatOrder(String(getNextDisplayOrder(categories)));
+  }, [categories, editingCatId]);
 
   useEffect(() => {
     if (!catImgFile) {
@@ -295,7 +300,7 @@ export function AdminDashboardPage() {
     setCatEn('');
     setCatHi('');
     setCatIcon('Store');
-    setCatOrder('16');
+    setCatOrder(String(getNextDisplayOrder(categories)));
     setCatActive(true);
     setCatImg('');
     setCatImgFile(null);
@@ -351,7 +356,12 @@ export function AdminDashboardPage() {
       );
       return;
     }
-    const parsedOrder = catOrder.trim() === '' ? 16 : Number(catOrder);
+    const parsedOrder =
+      catOrder.trim() === ''
+        ? editingCatId
+          ? 1
+          : getNextDisplayOrder(categories)
+        : Number(catOrder);
     if (!Number.isFinite(parsedOrder) || parsedOrder < 0 || parsedOrder > 999) {
       showToast(
         lang === 'hi'
@@ -1014,13 +1024,17 @@ export function AdminDashboardPage() {
                   ))}
                 </select>
                 <input
-                  required
                   type="number"
                   min={0}
                   max={999}
                   value={catOrder}
                   onChange={(e) => setCatOrder(e.target.value)}
-                  placeholder="Order"
+                  title={
+                    lang === 'hi'
+                      ? 'नई श्रेणी के लिए अगला सीरियल नंबर अपने-आप भर जाता है (चाहें तो बदल सकते हैं)'
+                      : 'Automatically fills the next serial number for new categories (editable)'
+                  }
+                  placeholder={lang === 'hi' ? 'S.No. (ऑटो)' : 'S.No. (Auto)'}
                   className="h-11 px-3 rounded-xl bg-white border border-[#DCE5DE] text-sm tabular-nums"
                 />
                 <button
@@ -1086,7 +1100,7 @@ export function AdminDashboardPage() {
                     <span>{lang === 'hi' ? 'सक्रिय' : 'Active'}</span>
                   </label>
                   <div className="flex items-center gap-2">
-                    <div className="w-11 h-11 rounded-xl overflow-hidden bg-[#EEF3EF] border border-[#DCE5DE] flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg overflow-hidden bg-[#EEF3EF] border border-[#DCE5DE] flex items-center justify-center shrink-0">
                       {catImgPreview ? (
                         <img src={catImgPreview} alt="Category preview" className="w-full h-full object-cover" />
                       ) : catImg ? (
@@ -1094,10 +1108,10 @@ export function AdminDashboardPage() {
                           src={catImg}
                           alt="Category preview"
                           className="w-full h-full object-cover"
-                          fallback={<CategoryIcon name={catIcon || 'Store'} className="w-5 h-5 text-[#14532D]" />}
+                          fallback={<CategoryIcon name={catIcon || 'Store'} className="w-3.5 h-3.5 text-[#14532D]" />}
                         />
                       ) : (
-                        <CategoryIcon name={catIcon || 'Store'} className="w-5 h-5 text-[#14532D]/60" />
+                        <CategoryIcon name={catIcon || 'Store'} className="w-3.5 h-3.5 text-[#14532D]/60" />
                       )}
                     </div>
                     {(catImg || catImgFile) && (
@@ -1125,21 +1139,21 @@ export function AdminDashboardPage() {
               return (
                 <div
                   key={c.categoryId}
-                  className={`surface-3d p-4 rounded-2xl flex items-center justify-between gap-2.5 ${
+                  className={`surface-3d p-3.5 rounded-2xl flex items-center justify-between gap-2.5 ${
                     isEditingThis ? 'ring-2 ring-[#FACC15]' : ''
                   }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#EEF3EF] border border-[#DCE5DE] shrink-0 flex items-center justify-center">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-lg overflow-hidden bg-[#EEF3EF] border border-[#DCE5DE] shrink-0 flex items-center justify-center">
                       {thumb ? (
                         <SmartImage
                           src={thumb}
                           alt={c.nameEnglish}
                           className="w-full h-full object-cover"
-                          fallback={<CategoryIcon name={c.icon} className="w-5 h-5 text-[#14532D]" />}
+                          fallback={<CategoryIcon name={c.icon} className="w-4 h-4 text-[#14532D]" />}
                         />
                       ) : (
-                        <CategoryIcon name={c.icon} className="w-5 h-5 text-[#14532D]" />
+                        <CategoryIcon name={c.icon} className="w-4 h-4 text-[#14532D]" />
                       )}
                     </div>
                     <div className="min-w-0">
